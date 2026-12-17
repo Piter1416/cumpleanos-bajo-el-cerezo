@@ -1442,8 +1442,8 @@ let zoomK = 1;
 function huntR(){ return camera.aspect < 1 ? 8.2 : 6.2; }
 addEventListener('resize', resize);
 
-let drag = null;
-canvas.addEventListener('pointerdown', e => { drag = { sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+let drag = null, freeLook = false, rc = null, locked = false;
+canvas.addEventListener('pointerdown', e => { if (e.button === 2) return; if (freeLook){ if (e.button === 0 && typeof doAct === 'function') doAct(); return; } drag = { sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
 canvas.addEventListener('pointermove', e => {
   if (!drag) return;
   const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY;
@@ -2412,6 +2412,19 @@ joyZone.addEventListener('pointerup', joyEnd); joyZone.addEventListener('pointer
 $('camL').addEventListener('click', () => { goal.az += Math.PI / 4; });
 $('camR').addEventListener('click', () => { goal.az -= Math.PI / 4; });
 addEventListener('keydown', e => { if (state !== 'hunt') return; if (e.code === 'KeyQ') goal.az += Math.PI / 4; if (e.code === 'KeyE') goal.az -= Math.PI / 4; });
+/* cámara con clic derecho: mantener y mover, o clic rápido para cámara libre sin sostener */
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { if (e.button !== 2) return; rc = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+canvas.addEventListener('pointermove', e => { if (!rc || !(e.buttons & 2)) return; if (Math.hypot(e.clientX - rc.x, e.clientY - rc.y) > 5) rc.moved = true; if (state === 'hunt'){ goal.az -= e.movementX * .006; goal.phi = clamp(goal.phi - e.movementY * .004, .85, 1.42); } });
+canvas.addEventListener('pointerup', e => { if (e.button !== 2 || !rc) return; const r = rc; rc = null; if (!r.moved && performance.now() - r.t < 350 && state === 'hunt') toggleFree(); });
+function toggleFree(on){
+  freeLook = on === undefined ? !freeLook : on; canvas.style.cursor = freeLook ? 'none' : '';
+  if (freeLook){ try { const rq = canvas.requestPointerLock && canvas.requestPointerLock(); if (rq && rq.catch) rq.catch(() => {}); } catch (_) {} say('Cámara libre: mueve el ratón para mirar. Clic derecho o Esc para salir. El clic izquierdo usa el botón de acción.', 'Maki', 4200); }
+  else { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {} }
+}
+document.addEventListener('mousemove', e => { if (freeLook && state === 'hunt' && !rc){ goal.az -= e.movementX * .0035; goal.phi = clamp(goal.phi - e.movementY * .0028, .85, 1.42); } });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas) locked = true; else if (locked){ locked = false; if (freeLook) toggleFree(false); } });
+addEventListener('keydown', e => { if (e.code === 'Escape' && freeLook) toggleFree(false); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoomK = clamp(zoomK * (1 + e.deltaY * .001), .55, 1.9); }, { passive: false });
 const ptrs = new Map(); let pinch0 = 0, pinchK = 1;
 canvas.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 2){ const a = [...ptrs.values()]; pinch0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); pinchK = zoomK; if (drag) drag.moved = true; } });
@@ -2944,6 +2957,7 @@ GAMES.mini = (mx, P, k) => { { const a = P(LAKE.x, LAKE.z); mx.fillStyle = '#4aa
 /* actualización del botón */
 let actNow = null; const actBtn = $('act');
 function updateActs(dt){
+  if (freeLook && (state !== 'hunt' || !$('game').hidden)) toggleFree(false);
   RIPPLES.forEach(m => { m.userData.t += dt; const u = m.userData.t / 1.6; if (u < 0){ m.visible = false; return; } if (u > 1){ m.userData.t = 99; m.visible = false; return; } m.visible = true; m.scale.setScalar(1 + u * 9); m.material.opacity = .8 * (1 - u); });
   for (let i = RIPPLES.length - 1; i >= 0; i--) if (RIPPLES[i].userData.t > 50){ scene.remove(RIPPLES[i]); RIPPLES[i].geometry.dispose(); RIPPLES.splice(i, 1); }
   HOUSES.forEach(h => h.glow.forEach(g => { if (g.userData.flare > 0) g.userData.flare = Math.max(0, g.userData.flare - dt); }));
@@ -3117,7 +3131,7 @@ function begin(){
   initAudio(); $('intro').classList.add('gone'); document.body.classList.add('on'); state = 'hunt'; initHunt();
   goal.az = 0; goal.phi = camera.aspect < 1 ? 1.02 : 1.15; goal.r = huntR(); windBoost = 1;
   setTimeout(() => say('¡Hola, ' + NOMBRE + '! Hoy es tu día.', 'Maki', 3200), 1500);
-  setTimeout(() => { if (state === 'hunt' && done.size === 0) say('Siete makis se escondieron por todo el mapa. Camina para buscarlos: toca el suelo, o desliza el dedo para el joystick (en PC usa WASD). Los botones ↺ ↻ giran la cámara. La flecha dorada te guía.', 'Maki', -1); }, 5200);
+  setTimeout(() => { if (state === 'hunt' && done.size === 0) say('Siete makis se escondieron por todo el mapa. Camina para buscarlos: toca el suelo, o desliza el dedo para el joystick (en PC usa WASD). Los botones ↺ ↻ giran la cámara; en PC también puedes mantener el clic derecho y mover el ratón, o dar un clic derecho rápido para cámara libre. La flecha dorada te guía.', 'Maki', -1); }, 5200);
   setInterval(() => { if (state !== 'hunt') return; const sad = makis.filter(m => !m.freed && !m.jump); if (sad.length){ const m = sad[(Math.random() * sad.length) | 0]; m.jump = true; m.vy = 1.6; } }, 3500);
 }
 $('go').addEventListener('click', begin);
