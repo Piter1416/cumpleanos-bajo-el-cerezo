@@ -245,7 +245,7 @@ const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
 
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); renderer.localClippingEnabled = true;
 } catch (e) { $('nogl').hidden = false; return; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.25 : 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
@@ -2179,8 +2179,8 @@ function buildGirl(){
   }
   // kimono
   const pts = [[.205, .12], [.2, .3], [.195, .55], [.2, .78], [.185, .92], [.14, 1.0], [.135, 1.12], [.15, 1.22], [.16, 1.29], [.13, 1.335], [.05, 1.355], [.04, 1.36]].map(p => new THREE.Vector2(p[0], p[1]));
-  const kimono = P(new THREE.LatheGeometry(pts, 44), kim, 0, 0, 0, body); kimono.scale.set(1.2, 1, .86); kimono.receiveShadow = true; rig.kimono = kimono;
-  const hem = P(new THREE.TorusGeometry(.205, .007, 6, 40), white, 0, .122, 0, body); hem.rotation.x = Math.PI / 2; hem.scale.set(1.2, .86, 1);
+  const kimB = kim.clone(); rig.kimB = kimB; const kimono = P(new THREE.LatheGeometry(pts, 44), kimB, 0, 0, 0, body); kimono.scale.set(1.2, 1, .86); kimono.receiveShadow = true; rig.kimono = kimono;
+  const hem = P(new THREE.TorusGeometry(.205, .007, 6, 40), white, 0, .122, 0, body); rig.hem = hem; hem.rotation.x = Math.PI / 2; hem.scale.set(1.2, .86, 1);
   const obi = P(new THREE.CylinderGeometry(.148, .152, .2, 40, 1, true), obiM, 0, 1.07, 0, body); obi.scale.set(1.2, 1, .86); obi.material = obiM.clone(); obi.material.side = THREE.DoubleSide;
   const cord = P(new THREE.TorusGeometry(.152, .007, 6, 36), M.red, 0, 1.12, 0, body); cord.rotation.x = Math.PI / 2; cord.scale.set(1.2, .86, 1);
   const bow = new THREE.Group(); bow.position.set(0, 1.08, -.17); body.add(bow); rig.bow = bow;
@@ -2556,7 +2556,7 @@ function blockedAt(x, z, r){
   for (let i = 0; i < MN; i++){ const [x, z] = free(.15), sc = .7 + rn() * 1.1; d.position.set(x, .08 * sc, z); d.scale.set(sc, sc, sc); d.rotation.set(rr(-.2, .2), 0, rr(-.2, .2)); d.updateMatrix(); stem.setMatrixAt(i, d.matrix); d.position.y = .12 * sc; d.updateMatrix(); cap.setMatrixAt(i, d.matrix); col.setHex(i % 3 ? 0xc94a3a : 0xb8794a); cap.setColorAt(i, col); }
   scene.add(stem); scene.add(cap);
   // bancos de madera
-  function bench(x, z, ry){ const g = new THREE.Group(); mBox(1.7, .09, .48, M.woodMid, 0, .5, 0, g); mBox(1.7, .5, .06, M.woodMid, 0, .85, -.24, g); for (const sx of [-.75, .75]){ mBox(.08, .5, .46, M.woodDark, sx, .25, 0, g); mBox(.07, .5, .07, M.woodDark, sx, .9, -.25, g); } placeInGroup(g, x, z, ry); addBox(x, z, .9, .32, ry); const fx = x + Math.sin(ry) * .95, fz = z + Math.cos(ry) * .95; addAct({ x: fx, z: fz, r: 1.4, label: '🪑 Sentarse', run(){ sitOn({ pose: 'bench', label: '⬆ Levantarse', update(){ player.pos.set(x, 0, z); player.heading = ry; player.seatY = .4; }, exit: [fx, fz] }); } }); }
+  function bench(x, z, ry){ const g = new THREE.Group(); mBox(1.7, .09, .48, M.woodMid, 0, .5, 0, g); mBox(1.7, .5, .06, M.woodMid, 0, .85, -.24, g); for (const sx of [-.75, .75]){ mBox(.08, .5, .46, M.woodDark, sx, .25, 0, g); mBox(.07, .5, .07, M.woodDark, sx, .9, -.25, g); } placeInGroup(g, x, z, ry); addBox(x, z, .9, .32, ry); const fx = x + Math.sin(ry) * .95, fz = z + Math.cos(ry) * .95; addAct({ x: fx, z: fz, r: 1.4, label: '🪑 Sentarse', run(){ sitOn({ pose: 'bench', label: '⬆ Levantarse', update(){ player.pos.set(x, 0, z); player.heading = ry; player.seatY = -.025; }, exit: [fx, fz] }); } }); }
   bench(-9.5, 4.3, 0); bench(8.5, 5.6, Math.PI * .1); bench(-8, -10, Math.PI * .9); bench(14.5, -4.5, -Math.PI / 2 + .3);
   // bonsáis en los porches, farol furin y barriles de sake
   function bonsai(x, z, y){ const g = new THREE.Group(); mBox(.34, .16, .34, M.woodDark, 0, .08, 0, g); const tr = mCyl(.03, .045, .3, M.woodDark, 0, .3, 0, g, 6); tr.rotation.z = .25; for (const [px, py, pz, r] of [[.07, .5, 0, .13], [-.08, .42, .05, .1], [.0, .58, -.04, .09]]){ const f = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), new THREE.MeshStandardMaterial({ color: 0x3d8a3a, roughness: .8 })); f.position.set(px, py, pz); g.add(f); } g.position.set(x, y, z); scene.add(g); }
@@ -2723,7 +2723,7 @@ HOUSES.forEach(h => {
 });
 // --- columpio ---
 { const S = critters.swing; if (S){ const [sx, sz] = worldPt(-9.5, 8.5, .2, 0, 1.3), v = new THREE.Vector3(); let amp = .3, told = false;
-  addAct({ x: sx, z: sz, r: 1.9, label: '🌸 Columpiarse', run(){ amp = .3; told = false; S.swE.ride = true; sitOn({ pose: 'swing', label: '⬇ Bajarse', update(dt){ amp = Math.min(.85, amp + dt * .16); S.sw.rotation.x = Math.sin(time * 2.1) * amp; S.sw.updateMatrixWorld(true); S.seat.getWorldPosition(v); player.pos.set(v.x, 0, v.z); player.seatY = v.y - .62; player.heading = .2; if (amp > .78 && !told){ told = true; say('¡Wiiii! ¡Estás volando muy alto!', 'Maki', 3000); burstHearts(vec3At(v.x, v.y + 1, v.z), 6); } }, exit: worldPt(-9.5, 8.5, .2, 0, 2.5), done(){ S.swE.ride = false; } }); } }); } }
+  addAct({ x: sx, z: sz, r: 1.9, label: '🌸 Columpiarse', run(){ amp = .3; told = false; S.swE.ride = true; sitOn({ pose: 'swing', label: '⬇ Bajarse', update(dt){ amp = Math.min(.85, amp + dt * .16); S.sw.rotation.x = Math.sin(time * 2.1) * amp; S.sw.updateMatrixWorld(true); S.seat.getWorldPosition(v); player.pos.set(v.x, 0, v.z); player.seatY = v.y - .52; player.heading = .2; if (amp > .78 && !told){ told = true; say('¡Wiiii! ¡Estás volando muy alto!', 'Maki', 3000); burstHearts(vec3At(v.x, v.y + 1, v.z), 6); } }, exit: worldPt(-9.5, 8.5, .2, 0, 2.5), done(){ S.swE.ride = false; } }); } }); } }
 // --- balancín ---
 { const g = new THREE.Group(), plank = new THREE.Group(); plank.position.set(0, .62, 0); g.add(plank); mBox(3.4, .1, .42, M.woodMid, 0, 0, 0, plank); mBox(.3, .12, .5, M.red, 1.55, .02, 0, plank); mBox(.3, .12, .5, M.red, -1.55, .02, 0, plank); for (const e of [-1, 1]){ mBox(.07, .3, .3, M.woodDark, e * 1.3, .2, 0, plank, false); }
   for (const s of [-1, 1]){ const l = mCyl(.05, .06, .9, M.woodDark, 0, .3, s * .2, g, 8); l.rotation.x = s * .25; } mCyl(.04, .04, .6, mIron, 0, .62, 0, g, 8).rotation.x = Math.PI / 2;
@@ -2731,7 +2731,7 @@ HOUSES.forEach(h => {
   const endO = new THREE.Object3D(); endO.position.set(1.3, .1, 0); plank.add(endO); const SX = -5.5, SZ = 10.2, RY = .35; placeInGroup(g, SX, SZ, RY); addBox(SX, SZ, .3, .35, RY); { const [bx, bz] = worldPt(SX, SZ, RY, 1.55, 0), [cx, cz] = worldPt(SX, SZ, RY, -1.55, 0); addObst(bx, bz, .25); addObst(cx, cz, .25); }
   const v = new THREE.Vector3(); critters.seesaw = { plank };
   const [ax, az] = worldPt(SX, SZ, RY, 1.2, 1.3);
-  addAct({ x: ax, z: az, r: 1.9, label: '🛝 Subirse al balancín', run(){ sitOn({ pose: 'bench', label: '⬇ Bajarse', update(dt){ plank.rotation.z = Math.sin(time * 1.9) * .3; plank.updateMatrixWorld(true); endO.getWorldPosition(v); player.pos.set(v.x, 0, v.z); player.seatY = v.y - .62; player.heading = RY - Math.PI / 2; }, exit: worldPt(SX, SZ, RY, 1.2, 1.7), done(){} }); } }); }
+  addAct({ x: ax, z: az, r: 1.9, label: '🛝 Subirse al balancín', run(){ sitOn({ pose: 'bench', label: '⬇ Bajarse', update(dt){ plank.rotation.z = Math.sin(time * 1.9) * .3; plank.updateMatrixWorld(true); endO.getWorldPosition(v); player.pos.set(v.x, 0, v.z); player.seatY = v.y - .55; player.heading = RY - Math.PI / 2; }, exit: worldPt(SX, SZ, RY, 1.2, 1.7), done(){} }); } }); }
 // --- campana ---
 addAct({ x: BELL.x, z: BELL.z, r: 3.3, label: '🔔 Tocar la campana', run(){ BELL.t -= BELL.t % 16; BELL.rung = false; say('¡Dooong! Dicen que su sonido limpia las preocupaciones del año.', 'Maki', 4200); } });
 // --- rezo en el santuario ---
@@ -2761,13 +2761,16 @@ const POSES = {};
   { const rd = new THREE.Group(); rd.position.set(0, -.08, .02); R.add(rd); const sh = mCyl(.007, .003, 1.9, new THREE.MeshStandardMaterial({ color: 0xc9a050, roughness: .6 }), 0, -.7, 0, rd, 6, false); rd.rotation.x = -.55; const tip = new THREE.Object3D(); tip.position.set(0, -1.6, 0); rd.add(tip); rig.rodTip = tip; mCyl(.012, .012, .1, M.black, 0, .02, 0, rd, 6, false); props.rod = rd; }
   props.stub = new THREE.Group();
   Object.values(props).forEach(p => { p.visible = false; });
+  const legM = rig.kimB.clone(), clipP = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1000); rig.kimB.clippingPlanes = [clipP];
+  const capM = new THREE.Mesh(new THREE.CircleGeometry(.2, 28), legM); capM.rotation.x = -Math.PI / 2; capM.scale.set(1.2, .86, 1); capM.visible = false; rig.g.add(capM);
+  const legs = [-1, 1].map(sd => { const th = new THREE.Mesh(new THREE.CylinderGeometry(.085, .07, 1, 12), legM), sh = new THREE.Mesh(new THREE.CylinderGeometry(.068, .05, 1, 12), legM); th.rotation.x = Math.PI / 2; th.castShadow = sh.castShadow = true; th.visible = sh.visible = false; rig.g.add(th); rig.g.add(sh); return { th, sh, sd }; });
   const base = rig.update; rig.poseW = 0; rig.poseFn = null; rig.poseCur = null; rig.poseT0 = 0;
   rig.update = function(dt, w, phase, time, sv){
     base(dt, w, phase, time, sv);
     rig.poseW += ((rig.poseFn ? 1 : 0) - rig.poseW) * Math.min(1, dt * 7);
     if (rig.poseFn) rig.poseCur = rig.poseFn;
     const k = rig.poseW;
-    if (k < .01){ rig.poseCur = null; rig.body.rotation.x = 0; rig.arms[0].rotation.z = -.07; rig.arms[1].rotation.z = .07; Object.values(props).forEach(p => { p.visible = false; }); return; }
+    if (k < .01){ rig.poseCur = null; clipP.constant = 1000; capM.visible = false; rig.hem.visible = true; legs.forEach(l => { l.th.visible = l.sh.visible = false; }); rig.feet.forEach(f => { f.visible = true; }); rig.g.rotation.x = 0; rig.g.position.set(0, 0, 0); rig.body.rotation.x = 0; rig.arms[0].rotation.z = -.07; rig.arms[1].rotation.z = .07; Object.values(props).forEach(p => { p.visible = false; }); return; }
     const tt = Math.max(0, time - rig.poseT0), p = rig.poseCur(tt, time);
     [0, 1].forEach(i => { const a = p['a' + i], s = i ? 1 : -1; if (a){ rig.arms[i].rotation.x = lp(rig.arms[i].rotation.x, a[0], k); rig.arms[i].rotation.z = lp(s * .07, a[1], k); } else rig.arms[i].rotation.z = s * .07; const e = p['e' + i]; if (e !== undefined) rig.elbows[i].rotation.x = lp(rig.elbows[i].rotation.x, e, k); });
     rig.body.rotation.x = (p.bx || 0) * k; if (p.by !== undefined) rig.body.rotation.y = lp(rig.body.rotation.y, p.by, k);
@@ -2775,11 +2778,17 @@ const POSES = {};
     if (p.feet) rig.feet.forEach((f, i) => { const ft = p.feet[i] || p.feet[0]; f.position.y = lp(f.position.y, ft[0], k); f.position.z = lp(f.position.z, ft[1], k); f.rotation.x = lp(f.rotation.x, ft[2] || 0, k); });
     if (p.dy !== undefined) rig.body.position.y = lp(rig.body.position.y, p.dy, k);
     Object.keys(props).forEach(n => { props[n].visible = k > .4 && p.prop === n; });
+    const cl0 = p.clip !== undefined && k > .3;
+    if (cl0){ clipP.constant = -(player.g.position.y + rig.g.position.y + p.clip * rig.g.scale.y); capM.position.y = p.clip + .004; capM.visible = true; rig.hem.visible = false; } else { clipP.constant = 1000; capM.visible = false; rig.hem.visible = true; }
+    rig.feet.forEach(f => { f.visible = !p.hideFeet; });
+    legs.forEach((l, i) => { const on = !!p.legs && k > .3; l.th.visible = l.sh.visible = on; if (!on) return; const lg = p.legs, x = l.sd * .08, hy = p.clip - .05, L = lg.len || .34, fy = (rig.feet[i].position.y) + .2, kz = lg.z || .34, sl = Math.max(.1, hy - fy), z0 = .0;
+      l.th.scale.set(1, L, 1); l.th.position.set(x, hy, L / 2); l.sh.scale.set(1, sl, 1); l.sh.position.set(x, hy - sl / 2, L - .02); const ft = rig.feet[i]; ft.position.z = L - .02 - .03; });
+    rig.g.rotation.x = lp(rig.g.rotation.x, p.lie ? -1.5 : 0, k); rig.g.position.y = lp(rig.g.position.y, p.lie ? .17 : 0, k); rig.g.position.z = lp(rig.g.position.z, p.lie ? .62 : 0, k);
   };
   const sw = f => Math.sin(f);
-  POSES.seiza = () => ({ a0: [-.5, .02], a1: [-.5, -.02], e0: -.95, e1: -.95, bx: .04, hx: .1 });
-  POSES.bench = (tt, time) => ({ a0: [-.45, .02], a1: [-.45, -.02], e0: -.9, e1: -.9, hx: .04, feet: [[-.3, .1 + S(time * 1.2) * .03, -.2], [-.3, .12 - S(time * 1.2) * .03, -.2]] });
-  POSES.swing = (tt, time) => { const q = S(time * 2.1); return { a0: [-1.95, .14], a1: [-1.95, -.14], e0: -.2, e1: -.2, bx: q * .1, hx: -q * .08, feet: [[-.28, .2 + q * .16, -.1], [-.28, .2 + q * .16, -.1]] }; };
+  POSES.seiza = () => ({ a0: [-.6, .02], a1: [-.6, -.02], e0: -1.0, e1: -1.0, bx: .03, hx: .1, clip: .5, hideFeet: true });
+  POSES.bench = (tt, time) => ({ a0: [-.55, .05], a1: [-.55, -.05], e0: -1.05, e1: -1.05, hx: .04, clip: .8, legs: {}, feet: [[0 + S(time * 1.2) * .02, 0, 0], [0 - S(time * 1.2) * .02, 0, 0]] });
+  POSES.swing = (tt, time) => { const q = S(time * 2.1); return { a0: [-1.95, .14], a1: [-1.95, -.14], e0: -.2, e1: -.2, bx: q * .1, hx: -q * .08, clip: .8, legs: { len: .36 }, feet: [[.06 + (q > 0 ? q * .12 : 0), 0, 0], [.06 + (q > 0 ? q * .12 : 0), 0, 0]] }; };
   POSES.tea = (tt, time) => { const u = cl(tt * 1.4, 0, 1), pour = cl((tt - 1.0) * 1.6, 0, 1) * (1 - cl((tt - 2.3) * 2, 0, 1)); return { a1: [lp(-.3, -1.05, u), .12], e1: lp(-.4, -1.2 - pour * .35, u), a0: [lp(-.2, -.75, u), -.08], e0: lp(-.3, -1.15, u), bx: .14 * u, hx: .24 * u, prop: 'teapot' }; };
   POSES.pet = (tt, time) => { const u = cl(tt * 2.5, 0, 1); return { a1: [lp(-.2, -.95, u) + S(time * 6) * .16 * u, .1], e1: lp(-.3, -.45, u) + S(time * 6) * .2 * u, bx: .34 * u, hx: .3 * u, dy: -.04 * u }; };
   POSES.pull = (tt, time) => { const u = cl(tt * 2, 0, 1), q = S(time * 3.4) * .5; return { a0: [-1.45 + q, -.04], a1: [-1.45 + q, .04], e0: -.45 + q * .2, e1: -.45 + q * .2, bx: -.06 + q * .12, hx: -.14 }; };
@@ -2797,7 +2806,7 @@ const POSES = {};
   POSES.fish = (tt, time) => ({ a1: [-1.15, .0], e1: -.9, a0: [-1.0, 0], e0: -1.0, bx: .05, hx: .1, prop: 'rod' });
   POSES.fishjerk = (tt, time) => ({ a1: [-1.5, .0], e1: -1.1, a0: [-1.3, 0], e0: -1.2, bx: -.12, hx: -.1, prop: 'rod' });
   POSES.kite = (tt, time) => ({ a1: [-2.3, .2], e1: -.3 + S(time * 2) * .15, a0: [-1.9, -.1], e0: -.6, hx: -.38, bx: -.1 });
-  POSES.lie = () => ({ a0: [-.3, -.1], a1: [-.3, .1], bx: 0 });
+  POSES.lie = () => ({ a0: [-.1, -.08], a1: [-.1, .08], e0: -.3, e1: -.3, lie: true, hx: -.1 });
   // acciones por etiqueta del botón
   const BY = [['puerta', 'push', 1.2], ['Servir el té', 'tea', 3.2], ['Avivar', 'stir', 2.5], ['lámparas', 'reach', 1], ['koto', 'koto', 3], ['maneki', 'beckon', 2.2], ['tansu', 'reach', 1.8], ['daruma', 'brush', 2.8], ['incienso', 'pray', 3.2], ['amazake', 'drink', 3.2], ['arroz', 'stir', 2.8], ['espantapájaros', 'wave', 2], ['campana', 'pull', 2.7], ['Rezar', 'pray', 3.8], ['deseo', 'brush', 2.8], ['bebida', 'drink', 3.4], ['pozo', 'pull', 2.7], ['koi', 'feed', 2.2], ['gatito', 'pet', 2.6], ['tesoro', 'reach', 1.4]];
   window.__poseBy = BY;
@@ -2810,8 +2819,8 @@ const POSES = {};
     const [wx, wz] = W2(h, lx, lz), [qx, qz] = W2(h, tx, tz), hd = Math.atan2(qx - wx, qz - wz), [ex, ez] = W2(h, lx * .55, lz * .55 + .5);
     addAct({ x: wx, z: wz, r: 1.1, when: () => h.inside, label, run(){ if (msg) say(msg, 'Maki', 4200); sitOn({ pose: 'seiza', label: '⬆ Levantarse', update(){ player.pos.set(wx, 0, wz); player.heading = hd; player.seatY = drop; }, exit: [ex, ez] }); } });
   }
-  floorSeat(hA, -1.45, -.2, -.3, -.2, '🧘 Sentarse en el zabutón', -.38); floorSeat(hA, .85, -.2, -.3, -.2, '🧘 Sentarse en el zabutón', -.38); floorSeat(hA, -.3, -1.35, -.3, -.2, '🧘 Sentarse en el zabutón', -.38, 'Desde aquí se ve el tokonoma de frente. ¡El mejor asiento!'); floorSeat(hA, -.3, .95, -.3, -.2, '🧘 Sentarse en el zabutón', -.38);
-  floorSeat(hB, -.7, -1.1, .4, -1.1, '🧘 Sentarse junto al fuego', -.38); floorSeat(hB, 1.5, -1.1, .4, -1.1, '🧘 Sentarse junto al fuego', -.38); floorSeat(hB, .4, -2.15, .4, -1.1, '🧘 Sentarse junto al fuego', -.38, 'Qué calentito se está junto al irori.');
+  floorSeat(hA, -1.45, -.2, -.3, -.2, '🧘 Sentarse en el zabutón', -.27); floorSeat(hA, .85, -.2, -.3, -.2, '🧘 Sentarse en el zabutón', -.27); floorSeat(hA, -.3, -1.35, -.3, -.2, '🧘 Sentarse en el zabutón', -.27, 'Desde aquí se ve el tokonoma de frente. ¡El mejor asiento!'); floorSeat(hA, -.3, .95, -.3, -.2, '🧘 Sentarse en el zabutón', -.27);
+  floorSeat(hB, -.7, -1.1, .4, -1.1, '🧘 Sentarse junto al fuego', -.27); floorSeat(hB, 1.5, -1.1, .4, -1.1, '🧘 Sentarse junto al fuego', -.27); floorSeat(hB, .4, -2.15, .4, -1.1, '🧘 Sentarse junto al fuego', -.27, 'Qué calentito se está junto al irori.');
   { const [fx, fz] = W2(hB, hB.hw - .8, -.6), [ex, ez] = W2(hB, hB.hw - 1.9, -.1); addAct({ x: fx, z: fz, r: 1.5, when: () => hB.inside, label: '🛏 Descansar en el futón', run(){ say('Zzz… ¡qué suavecito! Un ratito de siesta y seguimos.', 'Maki', 4200); sitOn({ pose: 'lie', label: '⬆ Levantarse', update(){ player.pos.set(fx, 0, fz + .1); player.heading = hB.ry + Math.PI / 2 + .0; player.seatY = -.05; }, exit: [ex, ez] }); } }); }
   { const [kx, kz] = W2(hA, -hA.hw + 1.4, -1.9); let n = 0; const notes = [0, 2, 4, 2, 5, 4, 2, 0]; addAct({ x: kx, z: kz, r: 1.6, when: () => hA.inside, label: '🎶 Tocar el koto', run(){ notes.forEach((q, i) => setTimeout(() => chime(q + (n % 2) * 1), i * 220)); n++; burstHearts(vec3At(kx, FY + 1, kz), 4); say('Las cuerdas del koto suenan suaves, como lluvia de pétalos.', 'Maki', 3600); } }); }
   { const [mx, mz] = W2(hA, hA.hw - 1.6, -hA.hd + 1.2); addAct({ x: mx, z: mz, r: 1.5, when: () => hA.inside, label: '🐱 Pedir suerte al maneki-neko', run(){ chime(4); setTimeout(() => chime(6), 160); burstHearts(vec3At(mx, FY + 1.7, mz - .4), 6); say('El gato de la suerte te saluda con la patita: ¡se te viene un buen año!', 'Maki', 4200); } }); }
