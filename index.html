@@ -108,8 +108,11 @@ body.hunt #compass{display:flex}
 #cdist{font-size:13px;font-variant-numeric:tabular-nums}
 #joy{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(38,14,46,.32);border:1px solid var(--line);pointer-events:none;display:none;z-index:3;opacity:.55;transition:opacity .15s}
 #joy.act{opacity:1;background:rgba(38,14,46,.5)}
-#joyzone{position:fixed;left:0;bottom:0;width:55vw;height:62vh;touch-action:none;display:none;z-index:2}
-#mini{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 46px);width:104px;height:104px;border-radius:50%;display:none;z-index:2;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.35);background:rgba(20,6,28,.3)}
+#joyzone{position:fixed;left:0;bottom:0;width:100vw;height:62vh;touch-action:none;display:none;z-index:2}
+.camb{position:fixed;right:max(14px,env(safe-area-inset-right));width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(38,14,46,.6);color:#fff;font-size:22px;display:none;z-index:4;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:0;line-height:1}
+#camL{top:calc(max(14px,env(safe-area-inset-top)) + 54px)}#camR{top:calc(max(14px,env(safe-area-inset-top)) + 110px)}
+body.hunt .camb{display:block}
+#mini{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 46px);width:92px;height:92px;border-radius:50%;display:none;z-index:2;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.35);background:rgba(20,6,28,.3)}
 body.hunt #mini{display:block}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,196,214,.8);box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none}
 @media (pointer:coarse){ body.hunt #joy,body.hunt #joyzone{display:block} }
@@ -164,6 +167,7 @@ body.hunt #mini{display:block}
 <div id="compass" aria-hidden="true"><svg id="carrow" viewBox="0 0 40 40"><path d="M20 3l11 26-11-7-11 7z" fill="#ffd08a" stroke="#3a1a10" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="cdist"></span></div>
 <canvas id="mini" width="132" height="132" aria-hidden="true"></canvas>
 <div id="joyzone" aria-hidden="true"></div>
+<button id="camL" class="camb" type="button" aria-label="Girar cámara a la izquierda">↺</button><button id="camR" class="camb" type="button" aria-label="Girar cámara a la derecha">↻</button>
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
 
 <div id="bubble" class="glass" role="status" aria-live="polite"><span id="who">Maki</span><p id="say"></p></div>
@@ -240,7 +244,7 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 } catch (e) { $('nogl').hidden = false; return; }
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.25 : 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -799,7 +803,7 @@ let pondWater = null;
     s.uniforms.uTime = timeU;
     s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sw = sin(uTime*1.7 + instanceMatrix[3].x*.8 + instanceMatrix[3].z*.6) * .07 * (position.y/.27);\ntransformed.x += sw; transformed.z += sw*.5;');
   };
-  const N = mobile ? 5500 : 12000, im = new THREE.InstancedMesh(g, m, N), d = new THREE.Object3D(), c = new THREE.Color();
+  const N = mobile ? 3000 : 12000, im = new THREE.InstancedMesh(g, m, N), d = new THREE.Object3D(), c = new THREE.Color();
   let n = 0, guard = 0;
   while (n < N && guard++ < N * 6){
     const x = rr(-13, 13), z = rr(-12, 9);
@@ -1432,7 +1436,7 @@ function resize(){
   if (state === 'final') goal.r = fitDist(9.5); else if (state === 'hunt') goal.r = huntR(); else if (state !== 'loading' && state !== 'intro') goal.r = fitDist(9);
 }
 let zoomK = 1;
-function huntR(){ return camera.aspect < 1 ? 7.6 : 5.8; }
+function huntR(){ return camera.aspect < 1 ? 8.2 : 6.2; }
 addEventListener('resize', resize);
 
 let drag = null;
@@ -1442,17 +1446,20 @@ canvas.addEventListener('pointermove', e => {
   const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY;
   if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
   if (drag.moved && state !== 'loading'){
-    if (state === 'hunt'){ goal.az -= dx * .006; goal.phi = clamp(goal.phi - dy * .004, .85, 1.42); }
+    if (state === 'hunt'){ if (e.pointerType !== 'touch'){ goal.az -= dx * .006; goal.phi = clamp(goal.phi - dy * .004, .85, 1.42); } }
     else { goal.az = clamp(goal.az - dx * .005, -1.0, 1.0); goal.phi = clamp(goal.phi - dy * .004, 1.12, 1.52); }
   }
 });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-canvas.addEventListener('pointerup', e => {
-  const d = drag; drag = null; if (!d || d.moved) return;
-  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+function handleTap(cx, cy){
+  ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects(pickables, false)[0];
   if (hit) tapChar(hit.object.userData.ch); else { windBoost = 1; tapGround(); }
+}
+canvas.addEventListener('pointerup', e => {
+  const d = drag; drag = null; if (!d || d.moved) return;
+  handleTap(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointercancel', () => { drag = null; });
 
@@ -1685,7 +1692,7 @@ function bridgeH(z){ const t = (z - RIVER_Z) / 3.4; return t > -1 && t < 1 ? .85
 const FOREST = { trees: [] };
 (function(){
   const rn = mulberry(77), keep = [[0, 0, 7], [4.7, -1.6, 4], [-3.4, -4.6, 4], [4.6, -4.2, 5], [SHR.x, SHR.z, 9], [PAG.x, PAG.z, 8], [-22, 6, 8], [-23, -4, 8], [BRIDGE_X, RIVER_Z, 6], [-7.8, 1.6, 3], [6, -6.9, 3], [-6.4, -6.8, 3], [5, 23.5, 5], [22, 5, 7]];
-  const pts = [], tries = mobile ? 1100 : 1700, target = mobile ? 64 : 100;
+  const pts = [], tries = mobile ? 1100 : 1700, target = mobile ? 42 : 100;
   for (let i = 0; i < tries && pts.length < target; i++){
     const a = rn() * 6.283, r = 9 + Math.pow(rn(), .8) * 38, x = Math.cos(a) * r, z = Math.sin(a) * r * 1.0;
     if (Math.abs(z - RIVER_Z) < 4.3) continue;
@@ -1781,7 +1788,7 @@ const FOREST = { trees: [] };
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, side: THREE.DoubleSide });
   m.onBeforeCompile = s => { s.uniforms.uTime = timeU; s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sw = sin(uTime*1.7 + instanceMatrix[3].x*.8 + instanceMatrix[3].z*.6) * .08 * (position.y/.36);\ntransformed.x += sw; transformed.z += sw*.5;'); };
-  const N = mobile ? 7000 : 16000, im = new THREE.InstancedMesh(g, m, N), d = new THREE.Object3D(), c = new THREE.Color(); let n = 0;
+  const N = mobile ? 4000 : 16000, im = new THREE.InstancedMesh(g, m, N), d = new THREE.Object3D(), c = new THREE.Color(); let n = 0;
   for (let t = 0; t < N * 5 && n < N; t++){
     const a = rr(0, 6.283), r = Math.sqrt(Math.random()) * 33, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.abs(z - RIVER_Z) < 2.8) continue; if (Math.abs(x) < 13 && z > -12 && z < 9) continue;
@@ -2097,14 +2104,27 @@ function joyMove(e){
   const m = r.width / 2 - 14, d = Math.hypot(dx, dy) || 1, c = Math.min(d, m); dx = dx / d * c; dy = dy / d * c;
   knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; joy.x = dx / m; joy.y = -dy / m;
 }
-const joyZone = $('joyzone');
+const joyZone = $('joyzone'); let jpend = null;
 joyZone.addEventListener('pointerdown', e => {
-  if (joyId !== null) return; joyId = e.pointerId; try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
-  joyEl.style.left = clamp(e.clientX - 62, 6, innerWidth - 130) + 'px'; joyEl.style.top = clamp(e.clientY - 62, 6, innerHeight - 130) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('act'); joyMove(e);
+  if (jpend) return; jpend = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), act: false }; try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
 });
-joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
-const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; joy.x = joy.y = 0; knob.style.transform = ''; joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''; joyEl.classList.remove('act'); };
+joyZone.addEventListener('pointermove', e => {
+  if (!jpend || e.pointerId !== jpend.id) return;
+  if (!jpend.act && Math.hypot(e.clientX - jpend.x, e.clientY - jpend.y) > 12){
+    jpend.act = true; joyId = e.pointerId; moveTarget = null;
+    joyEl.style.left = clamp(jpend.x - 62, 6, innerWidth - 130) + 'px'; joyEl.style.top = clamp(jpend.y - 62, 6, innerHeight - 130) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('act');
+  }
+  if (jpend.act) joyMove(e);
+});
+const joyEnd = e => {
+  if (!jpend || e.pointerId !== jpend.id) return; const p = jpend; jpend = null;
+  if (p.act){ joyId = null; joy.x = joy.y = 0; knob.style.transform = ''; joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''; joyEl.classList.remove('act'); }
+  else if (e.type === 'pointerup' && performance.now() - p.t < 500) handleTap(e.clientX, e.clientY);
+};
 joyZone.addEventListener('pointerup', joyEnd); joyZone.addEventListener('pointercancel', joyEnd);
+$('camL').addEventListener('click', () => { goal.az += Math.PI / 4; });
+$('camR').addEventListener('click', () => { goal.az -= Math.PI / 4; });
+addEventListener('keydown', e => { if (state !== 'hunt') return; if (e.code === 'KeyQ') goal.az += Math.PI / 4; if (e.code === 'KeyE') goal.az -= Math.PI / 4; });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoomK = clamp(zoomK * (1 + e.deltaY * .001), .55, 1.9); }, { passive: false });
 const ptrs = new Map(); let pinch0 = 0, pinchK = 1;
 canvas.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 2){ const a = [...ptrs.values()]; pinch0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); pinchK = zoomK; if (drag) drag.moved = true; } });
@@ -2152,14 +2172,14 @@ function updateHunt(dt){
       const dx = moveTarget.x - player.pos.x, dz = moveTarget.z - player.pos.z, d = Math.hypot(dx, dz);
       if (d < .18) moveTarget = null; else { const m2 = Math.min(1, d / 1.1); vx = dx / d * m2; vz = dz / d * m2; }
     }
-    const run = keys.ShiftLeft || keys.ShiftRight || (mag > .93 && joyId !== null) || (moveTarget && Math.hypot(moveTarget.x - player.pos.x, moveTarget.z - player.pos.z) > 10);
-    const sp = run ? 5.4 : 3.3, px = player.pos.x, pz = player.pos.z; player.prevX = px; player.prevZ = pz;
+    const run = keys.ShiftLeft || keys.ShiftRight || (mag > .95 && joyId !== null) || (moveTarget && Math.hypot(moveTarget.x - player.pos.x, moveTarget.z - player.pos.z) > 10);
+    const sp = run ? 3.7 : 2.2, px = player.pos.x, pz = player.pos.z; player.prevX = px; player.prevZ = pz;
     const tvx = vx * sp, tvz = vz * sp, acc = (vx || vz) ? 11 : 16, kk = Math.min(1, dt * acc);
     player.vx += (tvx - player.vx) * kk; player.vz += (tvz - player.vz) * kk;
     player.pos.x += player.vx * dt; player.pos.z += player.vz * dt; collide();
     const moved = Math.hypot(player.pos.x - px, player.pos.z - pz) / Math.max(dt, 1e-3);
     player.speed += (moved - player.speed) * Math.min(1, dt * 12);
-    if (moveTarget && moved < sp * .12){ stuck += dt; if (stuck > .6){ moveTarget = null; stuck = 0; } } else stuck = 0;
+    if (moveTarget && moved < sp * .1){ stuck += dt; if (stuck > .6){ moveTarget = null; stuck = 0; } } else stuck = 0;
     if (Math.hypot(player.vx, player.vz) > .3){ player.heading += angDiff(player.heading, Math.atan2(player.vx, player.vz)) * Math.min(1, dt * 12); }
     collectFlowers();
     makis.forEach((ch, i) => {
@@ -2170,7 +2190,7 @@ function updateHunt(dt){
     });
   } else { player.speed += (0 - player.speed) * Math.min(1, dt * 10); player.vx *= .8; player.vz *= .8; }
   // animación
-  const w = clamp(player.speed / 3.4, 0, 1.3); if (w > .05) player.walk += dt * (4 + w * 8.5);
+  const w = clamp(player.speed / 2.3, 0, 1.4); if (w > .05) player.walk += dt * (3.2 + w * 5.2);
   { const sg = Math.sign(Math.sin(player.walk)); if (sg !== player._sg && w > .3) stepSound(); player._sg = sg; }
   player.rig.update(dt, w, player.walk, time);
   const onBr = Math.abs(player.pos.x - BRIDGE_X) < 1.3 ? bridgeH(player.pos.z) : 0;
@@ -2218,7 +2238,7 @@ function blockedAt(x, z, r){
   const rn = mulberry(321), d = new THREE.Object3D(), col = new THREE.Color();
   const free = (rad) => { for (let t = 0; t < 40; t++){ const a = rn() * 6.283, r = 3 + rn() * (WORLD_R - 5), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!blockedAt(x, z, rad) && distToPaths(x, z) > .6) return [x, z]; } return [0, 8]; };
   // flores silvestres
-  const FN = mobile ? 700 : 1600, fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.05, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, emissive: 0x333333 }), FN), pal = [0xffffff, 0xfff0a0, 0xffb6d0, 0xc7b8ff, 0xffd27a, 0xa8d8ff];
+  const FN = mobile ? 350 : 1600, fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.05, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, emissive: 0x333333 }), FN), pal = [0xffffff, 0xfff0a0, 0xffb6d0, 0xc7b8ff, 0xffd27a, 0xa8d8ff];
   for (let i = 0; i < FN; i++){ const [x, z] = free(.1); d.position.set(x, .12 + rn() * .08, z); d.scale.set(1, .6, 1); d.rotation.set(0, 0, 0); d.updateMatrix(); fl.setMatrixAt(i, d.matrix); col.setHex(pal[(rn() * pal.length) | 0]); fl.setColorAt(i, col); }
   scene.add(fl);
   // setas
@@ -2307,7 +2327,7 @@ function makeCat(){
   critters.push({ update(dt){
     const tx = player.pos.x - Math.sin(player.heading) * 1.4 + Math.cos(player.heading) * .9, tz = player.pos.z - Math.cos(player.heading) * 1.4 - Math.sin(player.heading) * .9;
     const dx = tx - st.x, dz = tz - st.z, d = Math.hypot(dx, dz);
-    let spd = 0; if (d > 1.4 && state === 'hunt'){ spd = Math.min(5.2, 1.5 + d * 1.2); st.x += dx / d * spd * dt; st.z += dz / d * spd * dt; st.h += angDiff(st.h, Math.atan2(dx, dz)) * Math.min(1, dt * 9); }
+    let spd = 0; if (d > 1.4 && state === 'hunt'){ spd = Math.min(3.8, 1.2 + d * .9); st.x += dx / d * spd * dt; st.z += dz / d * spd * dt; st.h += angDiff(st.h, Math.atan2(dx, dz)) * Math.min(1, dt * 9); }
     if (Math.hypot(st.x - player.pos.x, st.z - player.pos.z) > 14){ st.x = player.pos.x - 2; st.z = player.pos.z - 2; }
     if (st.z > RIVER_Z - 2.3 && st.z < RIVER_Z + 2.3 && Math.abs(st.x - BRIDGE_X) > .7){ st.z = st.z < RIVER_Z ? RIVER_Z - 2.3 : RIVER_Z + 2.3; }
     for (const o of OBST){ const ox = st.x - o.x, oz = st.z - o.z, od = Math.hypot(ox, oz), m = o.r + .2; if (od < m && od > 1e-4){ st.x = o.x + ox / od * m; st.z = o.z + oz / od * m; } }
@@ -2435,14 +2455,14 @@ function reset(){
   candles.forEach(c => { c.lit = false; c.flame.visible = false; c.out = -1; c.flame.scale.set(.13, .26, 1); });
   $('final').classList.remove('show'); $('blow').classList.remove('show'); finT0 = -1;
   for (let i = 0; i < FN; i++){ dummy.scale.set(0, 0, 0); dummy.updateMatrix(); fin.setMatrixAt(i, dummy.matrix); } fin.instanceMatrix.needsUpdate = true;
-  goal.az = 0; goal.phi = 1.2; goal.r = huntR();
+  goal.az = 0; goal.phi = camera.aspect < 1 ? 1.02 : 1.15; goal.r = huntR();
   setTimeout(() => say('Los siete makis se escondieron otra vez. Sigue la flecha dorada.', 'Maki', -1), 400);
 }
 function begin(){
   initAudio(); $('intro').classList.add('gone'); document.body.classList.add('on'); state = 'hunt'; initHunt();
-  goal.az = 0; goal.phi = 1.2; goal.r = huntR(); windBoost = 1;
+  goal.az = 0; goal.phi = camera.aspect < 1 ? 1.02 : 1.15; goal.r = huntR(); windBoost = 1;
   setTimeout(() => say('¡Hola, ' + NOMBRE + '! Hoy es tu día.', 'Maki', 3200), 1500);
-  setTimeout(() => { if (state === 'hunt' && done.size === 0) say('Siete makis se escondieron por todo el mapa. Camina para buscarlos: toca el suelo o usa las teclas WASD. La flecha dorada te guía.', 'Maki', -1); }, 5200);
+  setTimeout(() => { if (state === 'hunt' && done.size === 0) say('Siete makis se escondieron por todo el mapa. Camina para buscarlos: toca el suelo, o desliza el dedo para el joystick (en PC usa WASD). Los botones ↺ ↻ giran la cámara. La flecha dorada te guía.', 'Maki', -1); }, 5200);
   setInterval(() => { if (state !== 'hunt') return; const sad = makis.filter(m => !m.freed && !m.jump); if (sad.length){ const m = sad[(Math.random() * sad.length) | 0]; m.jump = true; m.vy = 1.6; } }, 3500);
 }
 $('go').addEventListener('click', begin);
@@ -2461,7 +2481,7 @@ VALES.forEach(v => {
   li.appendChild(b); $('coupons').appendChild(li);
 });
 
-if (!/nocomp/.test(location.search)) setupComposer();
+if (!mobile && !/nocomp/.test(location.search)) setupComposer();
 resize();
 scene.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = .55; });
 if (pondWater) pondWater.material.envMapIntensity = 1.6;
