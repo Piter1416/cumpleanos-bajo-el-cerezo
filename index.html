@@ -100,6 +100,14 @@ body.on #hud{opacity:1}
 .fp.caught{animation:pop .25s forwards}
 @keyframes fallp{from{transform:translateY(-60px) rotate(0)}to{transform:translateY(350px) rotate(260deg)}}
 @keyframes pop{to{transform:scale(1.8);opacity:0}}
+#compass{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:2px;pointer-events:none;color:var(--gold);text-shadow:0 1px 6px rgba(0,0,0,.6);z-index:2}
+body.hunt #compass{display:flex}
+#compass svg{width:40px;height:40px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+#cdist{font-size:13px;font-variant-numeric:tabular-nums}
+#joy{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(38,14,46,.45);border:1px solid var(--line);touch-action:none;display:none;z-index:3}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,196,214,.8);box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none}
+@media (pointer:coarse){ body.hunt #joy{display:block} }
+@media (max-width:560px){ #bubble{top:max(66px,calc(env(safe-area-inset-top) + 58px));bottom:auto} }
 #nogl[hidden]{display:none}
 #nogl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center;z-index:9;background:var(--ink);font-size:18px;line-height:1.5}
 @media (max-width:560px){
@@ -117,9 +125,12 @@ body.on #hud{opacity:1}
 <canvas id="c" aria-label="Escena 3D de un cerezo en flor con un pastel, makis y pasta"></canvas>
 
 <div id="hud">
-  <button class="pill glass" id="quests" type="button">Retos <b id="n">0</b> / 5</button>
+  <button class="pill glass" id="quests" type="button">Pistas · makis <b id="n">0</b> / 5</button>
   <button class="pill glass" id="snd" type="button">Sonido: sí</button>
 </div>
+
+<div id="compass" aria-hidden="true"><svg id="carrow" viewBox="0 0 40 40"><path d="M20 3l11 26-11-7-11 7z" fill="#ffd08a" stroke="#3a1a10" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="cdist"></span></div>
+<div id="joy" aria-hidden="true"><div id="knob"></div></div>
 
 <div id="bubble" class="glass" role="status" aria-live="polite"><span id="who">Maki</span><p id="say"></p></div>
 <button id="blow" type="button">Soplar las velas</button>
@@ -136,7 +147,7 @@ body.on #hud{opacity:1}
   <div class="in">
     <p class="jp">お誕生日おめでとう</p>
     <h1>Cumpleaños bajo el cerezo</h1>
-    <p class="sub">Hay una mesa puesta, un árbol de sakura y unos invitados con mucho que decirte. Arrastra para mirar alrededor y toca lo que encuentres.</p>
+    <p class="sub">Cinco makis se escondieron en el jardín del cerezo. Camina, encuéntralos y libéralos con un juego. Con el último te espera la torta.</p>
     <button id="go" type="button" disabled>Entrar</button>
     <div id="loading">Cargando la escena…</div>
   </div>
@@ -1062,10 +1073,10 @@ function tapChar(ch){
   if (ch.kind === 'gift'){ openGift(); return; }
   react(ch);
   if (ch.kind === 'maki'){
-    if (!ch.happy){
-      ch.happy = true; ch.flower.visible = true; chime(happyCount); say(MENSAJES_MAKIS[happyCount % MENSAJES_MAKIS.length], 'Maki'); happyCount++;
-      if (happyCount >= 5) setTimeout(() => completeTask('makis'), 2600);
-    } else { chime(happyCount + 2); }
+    if (!ch.freed){
+      chime(2); say('¡Psst! Estoy escondido por aquí. Ven a buscarme.', 'Maki', 2800);
+      if (state === 'hunt' && challenge < 0) moveTarget = { x: ch.group.position.x, z: ch.group.position.z };
+    } else { chime(4); say('¡Gracias por rescatarme!', 'Maki', 2200); }
   } else if (ch.kind === 'guide'){
     chime(2); say(['¡Feliz cumpleaños!', 'Yo me quedo con la parte de arriba del pastel. Es broma.', 'Mira cómo caen los pétalos. Hoy todo es para ti.'][(Math.random() * 3) | 0], 'Maki');
   } else {
@@ -1074,47 +1085,46 @@ function tapChar(ch){
   }
 }
 /* ---------- retos: cada uno enciende una vela ---------- */
-const TASKS = [
-  { id: 'makis', t: 'Alegra a los 5 makis', d: 'Tócalos en la escena' },
-  { id: 'memoria', t: 'Memoria de la mesa', d: 'Encuentra las 6 parejas' },
-  { id: 'puzzle', t: 'Puzzle del cerezo', d: 'Ordena una foto de la escena' },
-  { id: 'quiz', t: '¿Qué pasta eres?', d: 'Cuatro preguntas rápidas' },
-  { id: 'petalos', t: 'Atrapa pétalos', d: '15 pétalos en 25 segundos' }
-];
 const done = new Set();
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function openPanel(title){ $('gt').textContent = title; $('gb').innerHTML = ''; $('game').hidden = false; return $('gb'); }
 let catchTimers = [];
 function stopCatch(){ catchTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); catchTimers = []; }
-function closePanel(){ $('game').hidden = true; $('gb').innerHTML = ''; stopCatch(); }
+function closePanel(){
+  $('game').hidden = true; $('gb').innerHTML = ''; stopCatch();
+  if (challenge >= 0 && !done.has(HUNT[challenge].id)) makis[challenge].needLeave = true;
+  challenge = -1;
+}
 $('gx').addEventListener('click', closePanel);
 $('game').addEventListener('pointerdown', e => { if (e.target === $('game')) closePanel(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
 
 function completeTask(id){
   if (done.has(id)) return; done.add(id);
+  const hi = HUNT.findIndex(h => h.id === id); if (hi >= 0) freeMaki(hi);
   const c = candles[done.size - 1]; c.flame.visible = true; c.lit = true; c.out = -1; c.flame.scale.set(.13, .26, 1);
-  $('n').textContent = done.size; fanfare();
-  if (id !== 'makis') closePanel();
+  $('n').textContent = done.size; fanfare(); closePanel();
   if (done.size >= 5){
-    state = 'candles';
-    setTimeout(() => { say('Las cinco velas están encendidas. Pide un deseo en silencio… y sopla.', 'Maki', -1); $('blow').classList.add('show'); }, 1600);
-  } else say('¡Una vela más! Van ' + done.size + ' de 5. Abre Retos para seguir.', 'Maki', 4200);
+    state = 'cake';
+    setTimeout(() => say('¡Los cinco makis están a salvo! Ven a ver la torta…', 'Maki', 3000), 600);
+    setTimeout(cakeScene, 3800);
+  } else say(MENSAJES_MAKIS[hi >= 0 ? hi : 0] + '  (' + done.size + ' de 5)', 'Maki', 5200);
+}
+function cakeScene(){
+  player.pos.set(1.9, 0, 3.1); player.heading = Math.atan2(0 - 1.9, -.5 - 3.1); moveTarget = null;
+  goal.az = 0; goal.phi = 1.37; goal.r = fitDist(7.6); state = 'candles';
+  say('Las cinco velas están encendidas. Pide un deseo en silencio… y sopla.', 'Maki', -1); $('blow').classList.add('show');
 }
 function showMenu(){
-  const b = openPanel('Retos para encender las velas');
-  const p = document.createElement('p'); p.className = 'lead'; p.textContent = 'Cada reto que completes enciende una vela del pastel. Con las cinco llega la sorpresa.'; b.appendChild(p);
-  TASKS.forEach(t => {
-    const el = document.createElement('button'); el.type = 'button'; el.className = 'task' + (done.has(t.id) ? ' done' : '');
-    el.innerHTML = '<i class="dot"></i><span><b></b><span class="d"></span></span>'; el.querySelector('b').textContent = t.t; el.querySelector('.d').textContent = done.has(t.id) ? 'Hecho' : t.d;
-    el.addEventListener('click', () => { if (!done.has(t.id)) startTask(t.id); }); b.appendChild(el);
+  const b = openPanel('Pistas del jardín');
+  const p = document.createElement('p'); p.className = 'lead'; p.textContent = 'Cinco makis se escondieron. Encuéntralos, gana su juego y enciende una vela de la torta.'; b.appendChild(p);
+  HUNT.forEach((h, i) => {
+    const el = document.createElement('div'); el.className = 'task' + (done.has(h.id) ? ' done' : '');
+    el.innerHTML = '<i class="dot"></i><span><b></b><span class="d"></span></span>'; el.querySelector('b').textContent = 'Maki ' + (i + 1); el.querySelector('.d').textContent = done.has(h.id) ? 'Rescatado' : h.hint;
+    b.appendChild(el);
   });
 }
-function startTask(id){
-  if (id === 'makis'){ closePanel(); say('Toca los cinco makis de la mesa. Cada uno guarda un mensaje.', 'Maki', 4500); }
-  else if (id === 'memoria') startMemory(); else if (id === 'puzzle') startPuzzle(); else if (id === 'quiz') startQuiz(); else startCatch();
-}
-$('quests').addEventListener('click', () => { if (state === 'explore' || state === 'candles') showMenu(); });
+$('quests').addEventListener('click', () => { if (state === 'hunt' || state === 'candles') showMenu(); });
 
 const ICONS = {
   sakura: '<svg viewBox="0 0 48 48"><g fill="#ff8fb3"><circle cx="24" cy="10" r="8"/><circle cx="37" cy="20" r="8"/><circle cx="32" cy="36" r="8"/><circle cx="16" cy="36" r="8"/><circle cx="11" cy="20" r="8"/></g><circle cx="24" cy="24" r="5" fill="#ffd25a"/></svg>',
@@ -1309,8 +1319,9 @@ function resize(){
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   camera.fov = camera.aspect < 1 ? 58 : 42; camera.updateProjectionMatrix();
   if (composer){ composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
-  if (state === 'final') goal.r = fitDist(9.5); else if (state !== 'loading' && state !== 'intro') goal.r = fitDist(9);
+  if (state === 'final') goal.r = fitDist(9.5); else if (state === 'hunt') goal.r = huntR(); else if (state !== 'loading' && state !== 'intro') goal.r = fitDist(9);
 }
+function huntR(){ return camera.aspect < 1 ? 7.6 : 6.2; }
 addEventListener('resize', resize);
 
 let drag = null;
@@ -1319,7 +1330,10 @@ canvas.addEventListener('pointermove', e => {
   if (!drag) return;
   const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY;
   if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
-  if (drag.moved && state !== 'loading'){ goal.az = clamp(goal.az - dx * .005, -1.0, 1.0); goal.phi = clamp(goal.phi - dy * .004, 1.12, 1.52); }
+  if (drag.moved && state !== 'loading'){
+    if (state === 'hunt'){ goal.az -= dx * .006; goal.phi = clamp(goal.phi - dy * .004, .85, 1.42); }
+    else { goal.az = clamp(goal.az - dx * .005, -1.0, 1.0); goal.phi = clamp(goal.phi - dy * .004, 1.12, 1.52); }
+  }
 });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 canvas.addEventListener('pointerup', e => {
@@ -1327,9 +1341,186 @@ canvas.addEventListener('pointerup', e => {
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects(pickables, false)[0];
-  if (hit) tapChar(hit.object.userData.ch); else windBoost = 1;
+  if (hit) tapChar(hit.object.userData.ch); else { windBoost = 1; tapGround(); }
 });
 canvas.addEventListener('pointercancel', () => { drag = null; });
+
+/* ====== Aventura: la protagonista camina y busca los makis ====== */
+const HUNT = [
+  { id: 'memoria', pos: [6.0, 0, -6.9], hint: 'Cruza la puerta roja del templo: un maki tímido se esconde detrás.' },
+  { id: 'puzzle', pos: [7.6, 0, -1.2], hint: 'Donde el agua refleja el cielo y nadan los koi.' },
+  { id: 'quiz', pos: [-6.4, 0, -6.8], hint: 'Bajo el cerezo grande, donde la sombra es más fresca.' },
+  { id: 'petalos', pos: [-7.8, 0, 1.6], hint: 'Al borde izquierdo del jardín, entre los pétalos caídos.' },
+  { id: 'ultimo', pos: [0.5, 0, -9.4], hint: 'Lo más lejos del jardín, donde empieza el cielo.' }
+];
+const TRAY_X = [-1.2, -.6, 0, .6, 1.2];
+const camFocus = new THREE.Vector3(0, 1.45, 0);
+const keys = {}, joy = { x: 0, y: 0 };
+let moveTarget = null, stuck = 0, challenge = -1;
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const OBST = [
+  { x: -3.4, z: -4.6, r: .95 }, { x: 4.7, z: -1.6, r: 1.75 }, { x: 0, z: -.5, r: 1.15 }, { x: -2.45, z: .6, r: .95 },
+  { x: 2.55, z: .9, r: .55 }, { x: 1.55, z: .5, r: .35 }, { x: 6.07, z: -3.4, r: .35 }, { x: 3.13, z: -5.0, r: .35 },
+  { x: 2.6, z: -2.4, r: .35 }, { x: -1.05, z: .95, r: .4 }
+];
+[-1.5, -.75, 0, .75, 1.5].forEach(x => OBST.push({ x, z: 2.1, r: .55 }));
+
+/* la protagonista */
+const player = { g: new THREE.Group(), legs: [], arms: [], pos: new THREE.Vector3(0, 0, 4.4), walk: 0, speed: 0, heading: Math.PI };
+let playerHead = null, playerFace = null;
+(function(){
+  const g = player.g;
+  const skin = new THREE.MeshStandardMaterial({ color: 0xf6d5c0, roughness: .55 });
+  const dress = new THREE.MeshStandardMaterial({ color: 0xff9fbd, roughness: .6, side: THREE.DoubleSide });
+  const white = new THREE.MeshStandardMaterial({ color: 0xfff6f2, roughness: .6 });
+  const hairM = new THREE.MeshPhysicalMaterial({ color: 0x2a1822, roughness: .35, clearcoat: .5 });
+  const shoeM = new THREE.MeshStandardMaterial({ color: 0x6a3a2a, roughness: .5 });
+  const add = (m, parent) => { m.castShadow = true; parent.add(m); return m; };
+  const body = new THREE.Group(); g.add(body); player.body = body;
+  for (const s of [-1, 1]){
+    const leg = new THREE.Group(); leg.position.set(s * .075, .5, 0);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(.04, .035, .42, 10), skin), leg).position.y = -.21;
+    const sh = add(new THREE.Mesh(new THREE.SphereGeometry(.06, 12, 10), shoeM), leg); sh.scale.set(1, .6, 1.5); sh.position.set(0, -.43, .03);
+    body.add(leg); player.legs.push(leg);
+  }
+  add(new THREE.Mesh(new THREE.LatheGeometry([[.11, .6], [.16, .52], [.25, .42], [.31, .31]].map(p => new THREE.Vector2(p[0], p[1])), 28), dress), body);
+  const hem = add(new THREE.Mesh(new THREE.TorusGeometry(.31, .015, 8, 32), white), body); hem.rotation.x = Math.PI / 2; hem.position.y = .31;
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.105, .125, .3, 18), dress), body).position.y = .73;
+  const collar = add(new THREE.Mesh(new THREE.TorusGeometry(.105, .018, 8, 20), white), body); collar.rotation.x = Math.PI / 2; collar.position.y = .88;
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, .08, 10), skin), body).position.y = .92;
+  const bowM = new THREE.MeshStandardMaterial({ color: 0xff6f9f, roughness: .5 });
+  for (const s of [-1, 1]){ const b = add(new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bowM), body); b.scale.set(1.3, 1, .6); b.position.set(s * .04, .8, .12); }
+  add(new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), bowM), body).position.set(0, .8, .125);
+  for (const s of [-1, 1]){
+    const arm = new THREE.Group(); arm.position.set(s * .15, .84, 0); arm.rotation.z = s * .12;
+    add(new THREE.Mesh(new THREE.CylinderGeometry(.032, .028, .3, 10), skin), arm).position.y = -.15;
+    add(new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 10), dress), arm);
+    add(new THREE.Mesh(new THREE.SphereGeometry(.036, 10, 8), skin), arm).position.y = -.31;
+    body.add(arm); player.arms.push(arm);
+  }
+  const head = new THREE.Group(); head.position.y = 1.1; body.add(head); playerHead = head;
+  const hs = add(new THREE.Mesh(new THREE.SphereGeometry(.17, 28, 20), skin), head); hs.scale.set(1, 1.02, .98);
+  const back = add(new THREE.Mesh(new THREE.SphereGeometry(.19, 28, 20), hairM), head); back.scale.set(1.05, 1.08, 1); back.position.set(0, .025, -.035);
+  const fringe = add(new THREE.Mesh(new THREE.SphereGeometry(.186, 28, 16, 0, Math.PI * 2, 0, 1.0), hairM), head); fringe.position.set(0, .005, .012);
+  const lon = add(new THREE.Mesh(new THREE.CylinderGeometry(.14, .06, .52, 16), hairM), head); lon.position.set(0, -.2, -.1); lon.rotation.x = .12;
+  for (const s of [-1, 1]){ const lock = add(new THREE.Mesh(new THREE.CylinderGeometry(.025, .018, .22, 8), hairM), head); lock.position.set(s * .16, -.07, .06); }
+  const pin = petalFlower(); pin.scale.setScalar(1.7); pin.position.set(.13, .1, .1); pin.rotation.y = .7; head.add(pin);
+  playerFace = makeFace(.17, 'sphere', 0, 1.5); head.add(playerFace.group);
+  g.position.copy(player.pos); g.rotation.y = player.heading; scene.add(g);
+})();
+const tapMark = new THREE.Mesh(new THREE.RingGeometry(.16, .22, 28), new THREE.MeshBasicMaterial({ color: 0xffd08a, transparent: true, opacity: .9, depthWrite: false, fog: false }));
+tapMark.rotation.x = -Math.PI / 2; tapMark.visible = false; scene.add(tapMark);
+
+function initHunt(){
+  const sp = sparkTex;
+  makis.forEach((ch, i) => {
+    const h = HUNT[i];
+    ch.group.position.set(h.pos[0], 0, h.pos[2]); ch.baseY = 0; ch.scale = 1.3; ch.freed = false; ch.needLeave = false; ch.hop = null; ch.happy = false;
+    ch.flower.visible = false; ch.face.set('idle');
+    if (!ch.sparkle){
+      ch.sparkle = new THREE.Sprite(new THREE.SpriteMaterial({ map: sp, color: 0xffd98a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      ch.sparkle.position.y = .9; ch.group.add(ch.sparkle);
+    }
+    ch.sparkle.visible = true;
+  });
+  player.pos.set(0, 0, 4.4); player.heading = Math.PI; player.speed = 0; moveTarget = null; challenge = -1;
+  player.g.position.copy(player.pos); player.g.rotation.y = player.heading;
+}
+function freeMaki(i){
+  const ch = makis[i]; ch.freed = true; ch.happy = true; ch.flower.visible = true; ch.face.set('happy'); ch.sparkle.visible = false;
+  ch.hop = { t: 0, fx: ch.group.position.x, fz: ch.group.position.z, fy: ch.baseY, fs: ch.scale };
+  react(ch);
+}
+function startChallenge(i){
+  const ch = makis[i], h = HUNT[i]; challenge = i; moveTarget = null; react(ch); chime(i);
+  if (h.id === 'ultimo'){ say('¡Es el último! Ven, vamos a la torta.', 'Maki', 2600); setTimeout(() => completeTask('ultimo'), 900); return; }
+  say('¡Me encontraste! Estoy atrapado: gana el juego para liberarme.', 'Maki', 2400);
+  setTimeout(() => {
+    if (state !== 'hunt' || done.has(h.id)) return;
+    if (h.id === 'memoria') startMemory(); else if (h.id === 'puzzle') startPuzzle(); else if (h.id === 'quiz') startQuiz(); else startCatch();
+  }, 900);
+}
+function tapGround(){
+  if (state !== 'hunt' || !$('game').hidden || challenge >= 0) return;
+  const pt = new THREE.Vector3();
+  if (ray.ray.intersectPlane(groundPlane, pt)){ moveTarget = { x: clamp(pt.x, -12, 12), z: clamp(pt.z, -11, 11) }; }
+}
+function collide(){
+  for (const o of OBST){
+    const dx = player.pos.x - o.x, dz = player.pos.z - o.z, d = Math.hypot(dx, dz), m = o.r + .28;
+    if (d < m && d > 1e-4){ player.pos.x = o.x + dx / d * m; player.pos.z = o.z + dz / d * m; }
+  }
+  const r = Math.hypot(player.pos.x, player.pos.z); if (r > 12.5){ player.pos.x *= 12.5 / r; player.pos.z *= 12.5 / r; }
+}
+addEventListener('keydown', e => { keys[e.code] = true; });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+const joyEl = $('joy'), knob = $('knob'); let joyId = null;
+function joyMove(e){
+  const r = joyEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = e.clientX - cx, dy = e.clientY - cy;
+  const m = r.width / 2 - 14, d = Math.hypot(dx, dy) || 1, c = Math.min(d, m); dx = dx / d * c; dy = dy / d * c;
+  knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; joy.x = dx / m; joy.y = -dy / m;
+}
+joyEl.addEventListener('pointerdown', e => { joyId = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch (_) {} joyMove(e); });
+joyEl.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
+const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+
+function updateHunt(dt){
+  const hunting = state === 'hunt';
+  document.body.classList.toggle('hunt', hunting);
+  if (hunting && $('game').hidden && challenge < 0){
+    const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    const ix = kx + joy.x, iy = ky + joy.y, mag = Math.hypot(ix, iy);
+    const az = cur.az, F = [-Math.sin(az), -Math.cos(az)], R = [Math.cos(az), -Math.sin(az)];
+    let vx = 0, vz = 0;
+    if (mag > .12){ moveTarget = null; const m = Math.min(1, mag), nx = ix / mag, ny = iy / mag; vx = (F[0] * ny + R[0] * nx) * m; vz = (F[1] * ny + R[1] * nx) * m; }
+    else if (moveTarget){
+      const dx = moveTarget.x - player.pos.x, dz = moveTarget.z - player.pos.z, d = Math.hypot(dx, dz);
+      if (d < .15) moveTarget = null; else { vx = dx / d; vz = dz / d; }
+    }
+    const sp = 3.4, px = player.pos.x, pz = player.pos.z;
+    player.pos.x += vx * sp * dt; player.pos.z += vz * sp * dt; collide();
+    const moved = Math.hypot(player.pos.x - px, player.pos.z - pz) / Math.max(dt, 1e-3);
+    player.speed += (moved - player.speed) * Math.min(1, dt * 10);
+    if (moveTarget && moved < sp * .15){ stuck += dt; if (stuck > .5){ moveTarget = null; stuck = 0; } } else stuck = 0;
+    if (vx || vz){ player.heading += angDiff(player.heading, Math.atan2(vx, vz)) * Math.min(1, dt * 10); }
+    makis.forEach((ch, i) => {
+      if (ch.freed) return;
+      const d = Math.hypot(player.pos.x - ch.group.position.x, player.pos.z - ch.group.position.z);
+      if (ch.needLeave){ if (d > 2.6) ch.needLeave = false; return; }
+      if (d < 1.5 && challenge < 0) startChallenge(i);
+    });
+  } else player.speed += (0 - player.speed) * Math.min(1, dt * 10);
+  // animación
+  const w = clamp(player.speed / 3.4, 0, 1); if (w > .05) player.walk += dt * (5 + w * 7);
+  const s = Math.sin(player.walk) * .75 * w;
+  player.legs[0].rotation.x = s; player.legs[1].rotation.x = -s; player.arms[0].rotation.x = -s * .9; player.arms[1].rotation.x = s * .9;
+  player.body.position.y = Math.abs(Math.sin(player.walk)) * .045 * w + Math.sin(time * 2) * .004;
+  playerHead.rotation.z = Math.sin(player.walk * .5) * .05 * w; playerFace.update(dt);
+  player.g.position.set(player.pos.x, 0, player.pos.z); player.g.rotation.y = player.heading;
+  camFocus.set(hunting ? player.pos.x : 0, hunting ? 1.0 : 1.45, hunting ? player.pos.z : 0);
+  // marcador de destino
+  tapMark.visible = !!moveTarget && hunting; if (moveTarget){ tapMark.position.set(moveTarget.x, .06, moveTarget.z); tapMark.scale.setScalar(1 + Math.sin(time * 8) * .15); }
+  // makis: parpadeo de pista y salto a la bandeja
+  makis.forEach((ch, i) => {
+    if (ch.sparkle && ch.sparkle.visible){ const q = .55 + Math.sin(time * 3 + i) * .15; ch.sparkle.scale.set(q, q, 1); ch.sparkle.material.opacity = .6 + Math.sin(time * 4 + i * 2) * .35; }
+    if (ch.hop){
+      const h = ch.hop; h.t += dt / 1.6; const t = Math.min(1, h.t), e = t * t * (3 - 2 * t);
+      ch.group.position.x = lerp(h.fx, TRAY_X[i], e); ch.group.position.z = lerp(h.fz, 2.1, e);
+      ch.baseY = lerp(h.fy, TRAY_Y, e) + Math.sin(Math.PI * e) * 1.2; ch.scale = lerp(h.fs, 1, e);
+      if (t >= 1){ ch.hop = null; ch.baseY = TRAY_Y; ch.scale = 1; chime(i + 1); }
+    }
+  });
+  // flecha guía hacia el maki más cercano
+  let best = null, bd = 1e9;
+  if (hunting) makis.forEach(ch => { if (ch.freed) return; const d = Math.hypot(ch.group.position.x - player.pos.x, ch.group.position.z - player.pos.z); if (d < bd){ bd = d; best = ch; } });
+  if (best){
+    const dx = best.group.position.x - player.pos.x, dz = best.group.position.z - player.pos.z, az = cur.az;
+    const fx = -Math.sin(az), fz = -Math.cos(az), rx = Math.cos(az), rz = -Math.sin(az);
+    $('carrow').style.transform = 'rotate(' + Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) + 'rad)'; $('cdist').textContent = Math.round(bd) + ' m';
+  }
+}
 
 /* ---------- bucle ---------- */
 const DEBUG = /debug/.test(location.search);
@@ -1380,6 +1571,7 @@ function frame(){
     if (perfT > 3){ perfDone = true; if (!DEBUG && perfN / perfT < 26) lowQuality(); }
   }
   const k = 1 - Math.exp(-dt * 2.2);
+  camTarget.lerp(camFocus, 1 - Math.exp(-dt * 3));
   cur.az += (goal.az - cur.az) * k; cur.phi += (goal.phi - cur.phi) * k; cur.r += (goal.r - cur.r) * k;
   const az = cur.az + (reduce ? 0 : Math.sin(time * .25) * .03);
   camera.position.set(camTarget.x + cur.r * Math.sin(cur.phi) * Math.sin(az), camTarget.y + cur.r * Math.cos(cur.phi), camTarget.z + cur.r * Math.sin(cur.phi) * Math.cos(az));
@@ -1387,7 +1579,7 @@ function frame(){
 
   treeG.rotation.z = Math.sin(time * .6) * .004; treeG.rotation.x = Math.cos(time * .45) * .003;
   lanterns.forEach(l => { l.rotation.z = Math.sin(time * .8 + l.userData.phase) * .05; if (l.userData.light) l.userData.light.intensity = 1.05 + Math.sin(time * 7 + l.userData.phase) * .12; });
-  updateChars(dt); updatePetals(dt); updateFinale(); updateAmbient(dt); updateFX(dt); updateGift(dt);
+  updateChars(dt); updatePetals(dt); updateFinale(); updateAmbient(dt); updateFX(dt); updateGift(dt); updateHunt(dt);
 
   let anyLit = false;
   candles.forEach(c => {
@@ -1411,20 +1603,20 @@ function frame(){
 
 /* ---------- arranque ---------- */
 function reset(){
-  happyCount = 0; $('n').textContent = 0; state = 'explore'; done.clear(); nightGoal = 0; resetGift(); clearFX(); closePanel(); bubble.classList.remove('show');
+  happyCount = 0; $('n').textContent = 0; state = 'hunt'; done.clear(); nightGoal = 0; resetGift(); clearFX(); closePanel(); bubble.classList.remove('show'); initHunt();
   chars.forEach(c => { c.happy = false; c.flower.visible = false; c.face.set('idle'); });
   candles.forEach(c => { c.lit = false; c.flame.visible = false; c.out = -1; c.flame.scale.set(.13, .26, 1); });
   $('final').classList.remove('show'); $('blow').classList.remove('show'); finT0 = -1;
   for (let i = 0; i < FN; i++){ dummy.scale.set(0, 0, 0); dummy.updateMatrix(); fin.setMatrixAt(i, dummy.matrix); } fin.instanceMatrix.needsUpdate = true;
-  goal.az = 0; goal.phi = 1.37; goal.r = fitDist(9);
-  setTimeout(() => say('Toca a los makis y abre Retos: cada juego enciende una vela del pastel.', 'Maki', -1), 400);
+  goal.az = 0; goal.phi = 1.2; goal.r = huntR();
+  setTimeout(() => say('Los cinco makis se escondieron otra vez. Sigue la flecha dorada.', 'Maki', -1), 400);
 }
 function begin(){
-  initAudio(); $('intro').classList.add('gone'); document.body.classList.add('on'); state = 'explore';
-  goal.az = 0; goal.phi = 1.37; goal.r = fitDist(9); windBoost = 1;
+  initAudio(); $('intro').classList.add('gone'); document.body.classList.add('on'); state = 'hunt'; initHunt();
+  goal.az = 0; goal.phi = 1.2; goal.r = huntR(); windBoost = 1;
   setTimeout(() => say('¡Hola, ' + NOMBRE + '! Hoy es tu día.', 'Maki', 3200), 1500);
-  setTimeout(() => { if (state === 'explore' && happyCount === 0) say('Toca a los makis y abre Retos: cada juego enciende una vela del pastel.', 'Maki', -1); }, 5200);
-  setInterval(() => { if (state !== 'explore') return; const sad = makis.filter(m => !m.happy && !m.jump); if (sad.length){ const m = sad[(Math.random() * sad.length) | 0]; m.jump = true; m.vy = 1.5; } }, 3800);
+  setTimeout(() => { if (state === 'hunt' && done.size === 0) say('Cinco makis se escondieron en el jardín. Camina para buscarlos: toca el suelo o usa las teclas WASD. La flecha dorada te guía.', 'Maki', -1); }, 5200);
+  setInterval(() => { if (state !== 'hunt') return; const sad = makis.filter(m => !m.freed && !m.jump); if (sad.length){ const m = sad[(Math.random() * sad.length) | 0]; m.jump = true; m.vy = 1.6; } }, 3500);
 }
 $('go').addEventListener('click', begin);
 $('snd').addEventListener('click', () => {
@@ -1447,7 +1639,8 @@ resize();
 scene.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = .55; });
 if (pondWater) pondWater.material.envMapIntensity = 1.6;
 camera.position.set(0, 4, 18);
-if (/debug/.test(location.search)) window.__dbg = { completeTask, openGift, showGift, startFinale };
+initHunt();
+if (/debug/.test(location.search)) window.__dbg = { completeTask, openGift, showGift, startFinale, player, makis, HUNT, startChallenge, cakeScene };
 frame();
 // la escena se ve de fondo; se habilita la entrada cuando están listas las fuentes
 (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => {
