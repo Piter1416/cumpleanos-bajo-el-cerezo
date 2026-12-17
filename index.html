@@ -110,6 +110,8 @@ body.hunt #compass{display:flex}
 #joy.act{opacity:1;background:rgba(38,14,46,.5)}
 #joyzone{position:fixed;left:0;bottom:0;width:100vw;height:62vh;touch-action:none;display:none;z-index:2}
 .camb{position:fixed;right:max(14px,env(safe-area-inset-right));width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(38,14,46,.6);color:#fff;font-size:22px;display:none;z-index:4;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:0;line-height:1}
+#act{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px));z-index:5;display:none;font-size:16px;font-weight:600;padding:14px 22px;background:linear-gradient(135deg,rgba(216,52,111,.85),rgba(140,60,160,.85));border:1px solid rgba(255,255,255,.35);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:actpop .35s ease}
+#act.on{display:block}@keyframes actpop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 #camL{top:calc(max(14px,env(safe-area-inset-top)) + 54px)}#camR{top:calc(max(14px,env(safe-area-inset-top)) + 110px)}
 body.hunt .camb{display:block}
 #mini{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 46px);width:92px;height:92px;border-radius:50%;display:none;z-index:2;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.35);background:rgba(20,6,28,.3)}
@@ -167,6 +169,7 @@ body.hunt #mini{display:block}
 <div id="compass" aria-hidden="true"><svg id="carrow" viewBox="0 0 40 40"><path d="M20 3l11 26-11-7-11 7z" fill="#ffd08a" stroke="#3a1a10" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="cdist"></span></div>
 <canvas id="mini" width="132" height="132" aria-hidden="true"></canvas>
 <div id="joyzone" aria-hidden="true"></div>
+<button id="act" class="pill glass" type="button"></button>
 <button id="camL" class="camb" type="button" aria-label="Girar cámara a la izquierda">↺</button><button id="camR" class="camb" type="button" aria-label="Girar cámara a la derecha">↻</button>
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
 
@@ -1632,7 +1635,7 @@ const PAG = { x: -19, z: -20 };
 })();
 
 /* casas de madera tradicionales (minka) con interior completo */
-const HOUSES = [], FY = .32;
+const HOUSES = [], FY = .22;
 const ghostMat = new THREE.MeshStandardMaterial({ color: 0xf2e6d0, transparent: true, opacity: .12, depthWrite: false });
 function paintTex(w, h, fn){ const c = cv(w, h), x = c.getContext('2d'); fn(x, w, h); return tex(c); }
 function paperBg(x, w, h, c1, c2){ const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++){ x.fillStyle = `rgba(120,90,50,${rr(.02, .06)})`; x.fillRect(rr(0, w), rr(0, h), rr(1, 3), rr(1, 3)); } }
@@ -1752,7 +1755,7 @@ function zabuton(p, x, z, ry, col){ const m = new THREE.MeshStandardMaterial({ c
 function geta(p, x, z, ry){ const g = new THREE.Group(); g.position.set(x, FY, z); g.rotation.y = ry; p.add(g); mBox(.1, .025, .24, M.woodMid, 0, .075, 0, g); mBox(.1, .05, .025, M.woodDark, 0, .03, .07, g); mBox(.1, .05, .025, M.woodDark, 0, .03, -.07, g); mBox(.11, .015, .03, M.red, 0, .09, .0, g, false); }
 function hanging(p, x, z, n, col){ const g = new THREE.Group(); g.position.set(x, FY + 2.6, z); p.add(g); const len = .6 + rr(0, .5); mCyl(.006, .006, len, M.straw, 0, -len / 2, 0, g, 4, false); for (let i = 0; i < n; i++) ball(g, new THREE.MeshStandardMaterial({ color: col, roughness: .6 }), (i % 2 ? .035 : -.03), -.12 - i * .14, 0, .07, .075, .07); return g; }
 function hearthLight(p, x, y, z){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xff8a3a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.scale.setScalar(1.1); s.position.set(x, y, z); p.add(s); return s; }
-function andon(p, x, z){ const g = new THREE.Group(); g.position.set(x, FY, z); p.add(g); mBox(.34, .05, .34, M.woodDark, 0, .03, 0, g); for (const a of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) mBox(.025, .75, .025, M.woodDark, a[0] * .15, .42, a[1] * .15, g, false); mBox(.28, .6, .28, mPaper, 0, .42, 0, g, false); mBox(.38, .04, .38, M.woodDark, 0, .8, 0, g); const gl = hearthLight(g, 0, .45, 0); gl.scale.setScalar(1.6); gl.material.color.setHex(0xffc870); return g; }
+function andon(p, x, z){ const g = new THREE.Group(); g.position.set(x, FY, z); p.add(g); mBox(.34, .05, .34, M.woodDark, 0, .03, 0, g); for (const a of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) mBox(.025, .75, .025, M.woodDark, a[0] * .15, .42, a[1] * .15, g, false); mBox(.28, .6, .28, mPaper, 0, .42, 0, g, false); mBox(.38, .04, .38, M.woodDark, 0, .8, 0, g); const gl = hearthLight(g, 0, .45, 0); gl.userData.lamp = true; gl.scale.setScalar(.8); gl.material.opacity = .45; gl.material.color.setHex(0xffc870); return g; }
 function lacBox(p, w, h, d, x, y, z, mat){ return mBox(w, h, d, mat || mLac, x, y, z, p); }
 
 function house(x, z, ry, W, D, kind){
@@ -1783,13 +1786,16 @@ function house(x, z, ry, W, D, kind){
   for (const sx of [-1, 1]) S(plane(hg, M.shoji, 2.0, 1.1, sx * (hw + .105), FY + 1.25, kind === 'a' ? .0 : -.3, sx * Math.PI / 2));
   // porche (engawa), escalones y aleros
   mBox(W + .5, .12, 1.4, M.woodMid, 0, FY - .06, hd + .85, hg); mBox(W + .5, .1, .1, M.woodDark, 0, FY - .14, hd + 1.55, hg);
-  mBox(1.8, .16, .5, M.stone, 0, .08, hd + 1.75, hg); mBox(1.4, .1, .4, M.stone, 0, .05, hd + 2.1, hg);
+  mBox(2.4, .14, .6, M.stone, 0, .07, hd + 1.8, hg); mBox(2.0, .08, .5, M.stone, 0, .04, hd + 2.3, hg);
   for (const sx of [-1, 1]) mCyl(.08, .08, H, M.woodDark, sx * (hw + .1), FY + H / 2, hd + 1.5, hg, 8);
   chochin(hg, -hw + .6, FY + 2.05, hd + 1.0, .9); chochin(hg, hw - .6, FY + 2.05, hd + 1.0, .9);
   // noren en la puerta
   const nor = new THREE.Group(); nor.position.set(0, FY + 2.3, hd + .12); hg.add(nor); const nt = norenTex();
   for (const sx of [-1, 1]){ const pn = new THREE.Mesh(new THREE.PlaneGeometry(.82, .75), new THREE.MeshStandardMaterial({ map: nt.clone(), roughness: .9, side: THREE.DoubleSide })); pn.material.map.needsUpdate = true; pn.material.map.repeat.set(.5, 1); pn.material.map.offset.set(sx < 0 ? 0 : .5, 0); pn.position.set(sx * .42, -.375, 0); nor.add(pn); }
   mCyl(.02, .02, DW, M.woodDark, 0, 0, 0, nor, 6, false).rotation.z = Math.PI / 2;
+  // puerta corrediza (shoji) que se abre y cierra
+  const leaves = [-1, 1].map((sx, i) => { const lf = S(plane(hg, M.shoji, DW / 2 + .04, 2.1, sx * DW / 4, FY + 1.08, hd + .14 + i * .045)); mBox(.03, .24, .03, M.woodDark, -sx * (DW / 4 - .14), 0, .02, lf, false); return lf; });
+  const doorBox = { x: 0, z: 0, hw: DW / 2, hd: .12, ry }; { const [wx, wz] = worldPt(x, z, ry, 0, hd); doorBox.x = wx; doorBox.z = wz; } BOXES.push(doorBox);
   // tejado
   const roof = gableRoof(D + 2.8, W + 1.8, 1.9, hg, 0, FY + H + .05, 0, Math.PI / 2); roofParts.push(roof);
   const chim = mBox(.7, 1.3, .7, M.plaster, hw - 1.2, FY + H + 1.4, -.8, hg); roofParts.push(chim);
@@ -1806,7 +1812,7 @@ function house(x, z, ry, W, D, kind){
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) mBox(.18, H, .18, M.woodDark, sx * (hw - .12), wy, sz * (hd - .12), ig);
   // zócalo interior de madera
   mBox(W - T, .12, .05, M.woodDark, 0, FY + .08, -iz + .02, ig, false);
-  const H0 = { x, z, ry, W, D, hw, hd, ig, shell, roofParts, nor, inside: false, visited: false, kind, anim: [], glow: [] };
+  const H0 = { x, z, ry, W, D, hw, hd, ig, shell, roofParts, nor, inside: false, visited: false, kind, anim: [], glow: [], leaves, doorBox, doorOpen: false, doorT: 0, DW };
   HOUSES.push(H0); placeInGroup(hg, x, z, ry); H0.hg = hg;
   (kind === 'a' ? interiorA : interiorB)(H0, ig, box, round);
   return H0;
@@ -1858,7 +1864,7 @@ function interiorA(h, g, box, round){
     const bk = mCyl(.14, .1, .08, M.straw, kx + .32, F + .52 + .01, kz + .3, g, 14); for (let i = 0; i < 5; i++){ const a = i * 1.26; ball(g, new THREE.MeshStandardMaterial({ color: 0xf08a1c, roughness: .55 }), kx + .32 + Math.cos(a) * .06, F + .6 + (i > 3 ? .06 : 0), kz + .3 + Math.sin(a) * .06, .05, .045, .05); }
     mBox(.18, .02, .13, new THREE.MeshStandardMaterial({ color: 0x6a3a2a }), kx + .3, F + .49, kz - .32, g, false);
     box(kx, kz, .78, .78);
-    const lg = new THREE.Group(); lg.position.set(kx, F + 2.0, kz); g.add(lg); mCyl(.004, .004, .6, M.black, 0, .3, 0, lg, 4, false); const cl = new THREE.Mesh(new THREE.SphereGeometry(.22, 14, 10), mPaper); cl.scale.set(1, 1.25, 1); lg.add(cl); mCyl(.1, .1, .05, M.black, 0, .31, 0, lg, 8, false); mCyl(.1, .1, .05, M.black, 0, -.31, 0, lg, 8, false); hearthLight(lg, 0, 0, 0).scale.setScalar(2.2); h.anim.push({ pivot: lg, kind: 'swing' }); }
+    const lg = new THREE.Group(); lg.position.set(kx, F + 2.0, kz); g.add(lg); mCyl(.004, .004, .6, M.black, 0, .3, 0, lg, 4, false); const cl = new THREE.Mesh(new THREE.SphereGeometry(.22, 14, 10), mPaper); cl.scale.set(1, 1.25, 1); lg.add(cl); mCyl(.1, .1, .05, M.black, 0, .31, 0, lg, 8, false); mCyl(.1, .1, .05, M.black, 0, -.31, 0, lg, 8, false); { const hl = hearthLight(lg, 0, 0, 0); hl.userData.lamp = true; hl.scale.setScalar(.9); hl.material.opacity = .45; } h.anim.push({ pivot: lg, kind: 'swing' }); }
   // --- genkan: zapatos, zapatero, paraguas ---
   geta(g, -1.35, hd - .45, .3); geta(g, -1.12, hd - .5, .15); { const sg = new THREE.Group(); sg.position.set(-1.7, F, hd - .5); g.add(sg); mBox(.1, .05, .26, M.straw, 0, .03, 0, sg); mBox(.1, .05, .26, M.straw, .16, .03, .03, sg); }
   mBox(1.3, .95, .32, M.woodMid, -hw + .35 + .85, F + .48, hd - .3, g); for (let i = 0; i < 3; i++) mBox(1.2, .03, .3, M.woodDark, -hw + 1.2, F + .25 + i * .3, hd - .3, g, false); box(-hw + 1.2, hd - .3, .68, .2);
@@ -2358,7 +2364,7 @@ function collide(){
     const dx = player.pos.x - o.x, dz = player.pos.z - o.z, d = Math.hypot(dx, dz), m = o.r + .28;
     if (d < m && d > 1e-4){ player.pos.x = o.x + dx / d * m; player.pos.z = o.z + dz / d * m; }
   }
-  for (const b of BOXES){
+  for (const b of BOXES){ if (b.off) continue;
     const c = Math.cos(b.ry), sn = Math.sin(b.ry), dx = player.pos.x - b.x, dz = player.pos.z - b.z, R = .3;
     const lx = dx * c - dz * sn, lz = dx * sn + dz * c, cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd), ex = lx - cx, ez = lz - cz, d = Math.hypot(ex, ez);
     if (d < R){
@@ -2446,7 +2452,9 @@ function updateHunt(dt){
     const ix = kx + joy.x, iy = ky + joy.y, mag = Math.hypot(ix, iy);
     const az = cur.az, F = [-Math.sin(az), -Math.cos(az)], R = [Math.cos(az), -Math.sin(az)];
     let vx = 0, vz = 0;
-    if (mag > .12){ moveTarget = null; const m = Math.min(1, mag), nx = ix / mag, ny = iy / mag; vx = (F[0] * ny + R[0] * nx) * m; vz = (F[1] * ny + R[1] * nx) * m; }
+    if (seat && (mag > .3 || moveTarget)) endSeat();
+    if (seat){ vx = vz = 0; }
+    else if (mag > .12){ moveTarget = null; const m = Math.min(1, mag), nx = ix / mag, ny = iy / mag; vx = (F[0] * ny + R[0] * nx) * m; vz = (F[1] * ny + R[1] * nx) * m; }
     else if (moveTarget){
       const dx = moveTarget.x - player.pos.x, dz = moveTarget.z - player.pos.z, d = Math.hypot(dx, dz);
       if (d < .18) moveTarget = null; else { const m2 = Math.min(1, d / 1.1); vx = dx / d * m2; vz = dz / d * m2; }
@@ -2455,7 +2463,7 @@ function updateHunt(dt){
     const sp = run ? 3.7 : 2.2, px = player.pos.x, pz = player.pos.z; player.prevX = px; player.prevZ = pz;
     const tvx = vx * sp, tvz = vz * sp, acc = (vx || vz) ? 11 : 16, kk = Math.min(1, dt * acc);
     player.vx += (tvx - player.vx) * kk; player.vz += (tvz - player.vz) * kk;
-    player.pos.x += player.vx * dt; player.pos.z += player.vz * dt; collide();
+    if (seat){ seat.update(dt); player.vx = player.vz = 0; } else { player.pos.x += player.vx * dt; player.pos.z += player.vz * dt; collide(); }
     const moved = Math.hypot(player.pos.x - px, player.pos.z - pz) / Math.max(dt, 1e-3);
     player.speed += (moved - player.speed) * Math.min(1, dt * 12);
     if (moveTarget && moved < sp * .1){ stuck += dt; if (stuck > .6){ moveTarget = null; stuck = 0; } } else stuck = 0;
@@ -2473,10 +2481,10 @@ function updateHunt(dt){
   { const sg = Math.sign(Math.sin(player.walk)); if (sg !== player._sg && w > .3) stepSound(); player._sg = sg; }
   player.rig.update(dt, w, player.walk, time);
   const onBr0 = Math.abs(player.pos.x - BRIDGE_X) < 1.3 ? bridgeH(player.pos.z) : 0;
-  player.fy = (player.fy || 0) + ((HOUSES.some(h => h.onFloor) ? FY : 0) - (player.fy || 0)) * Math.min(1, dt * 14); const onBr = Math.max(onBr0, player.fy);
+  player.fy = (player.fy || 0) + (Math.max(0, ...HOUSES.map(h => h.floorY || 0)) - (player.fy || 0)) * Math.min(1, dt * 14); const onBr = Math.max(onBr0, player.fy);
   if (player.hop > 0){ player.hop -= dt * 2.2; }
   const hopY = player.hop > 0 ? Math.sin(clamp(1 - player.hop, 0, 1) * Math.PI) * .25 : 0;
-  player.g.position.set(player.pos.x, onBr + hopY, player.pos.z); player.g.rotation.y = player.heading;
+  player.g.position.set(player.pos.x, onBr + hopY + (player.seatY || 0), player.pos.z); player.g.rotation.y = player.heading;
   camFocus.set(hunting ? player.pos.x + player.vx * .3 : 0, hunting ? .85 + onBr * .6 : 1.45, hunting ? player.pos.z + player.vz * .3 : 0);
   if (hunting){ const ins = HOUSES.some(h => h.inside); goal.r = huntR() * zoomK * (ins ? .78 : 1); if (ins) goal.phi = Math.min(goal.phi, .98); }
   drawMini();
@@ -2508,11 +2516,12 @@ function updateHunt(dt){
 
 /* ====== Detalles, objetos de madera y animalitos ====== */
 const FLOWERS = [], swayers = [], critters = [];
+const INTERACTS = []; let seat = null; const addAct = o => INTERACTS.push(o);
 function blockedAt(x, z, r){
   for (const h of HOUSES){ const c = Math.cos(h.ry), sn = Math.sin(h.ry), dx = x - h.x, dz = z - h.z, lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (Math.abs(lx) < h.hw + 1 + r && lz > -h.hd - 1 - r && lz < h.hd + 3 + r) return true; }
   if (Math.abs(z - RIVER_Z) < 2.7 + r) return true;
   for (const o of OBST) if (Math.hypot(x - o.x, z - o.z) < o.r + r) return true;
-  for (const b of BOXES){ const c = Math.cos(b.ry), sn = Math.sin(b.ry), dx = x - b.x, dz = z - b.z, lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (Math.abs(lx) < b.hw + r && Math.abs(lz) < b.hd + r) return true; }
+  for (const b of BOXES){ if (b.off) continue; const c = Math.cos(b.ry), sn = Math.sin(b.ry), dx = x - b.x, dz = z - b.z, lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (Math.abs(lx) < b.hw + r && Math.abs(lz) < b.hd + r) return true; }
   return false;
 }
 (function(){
@@ -2537,7 +2546,7 @@ function blockedAt(x, z, r){
   for (let i = 0; i < 6; i++){ const [x, z] = free(.8); /* faroles de pie entre el bosque */ const t = toroGroup(1.15); placeInGroup(t, x, z, rn() * 6); addObst(x, z, .45); }
 
   // bancos de madera
-  function bench(x, z, ry){ const g = new THREE.Group(); mBox(1.7, .09, .48, M.woodMid, 0, .5, 0, g); mBox(1.7, .5, .06, M.woodMid, 0, .85, -.24, g); for (const sx of [-.75, .75]){ mBox(.08, .5, .46, M.woodDark, sx, .25, 0, g); mBox(.07, .5, .07, M.woodDark, sx, .9, -.25, g); } placeInGroup(g, x, z, ry); addBox(x, z, .9, .32, ry); }
+  function bench(x, z, ry){ const g = new THREE.Group(); mBox(1.7, .09, .48, M.woodMid, 0, .5, 0, g); mBox(1.7, .5, .06, M.woodMid, 0, .85, -.24, g); for (const sx of [-.75, .75]){ mBox(.08, .5, .46, M.woodDark, sx, .25, 0, g); mBox(.07, .5, .07, M.woodDark, sx, .9, -.25, g); } placeInGroup(g, x, z, ry); addBox(x, z, .9, .32, ry); const fx = x + Math.sin(ry) * .95, fz = z + Math.cos(ry) * .95; addAct({ x: fx, z: fz, r: 1.4, label: '🪑 Sentarse', run(){ sitOn({ label: '⬆ Levantarse', update(){ player.pos.set(x, 0, z); player.heading = ry; player.seatY = .12; }, exit: [fx, fz] }); } }); }
   bench(-9.5, 4.3, 0); bench(8.5, 5.6, Math.PI * .1); bench(-8, -10, Math.PI * .9); bench(14.5, -4.5, -Math.PI / 2 + .3);
   // bonsáis en los porches, farol furin y barriles de sake
   function bonsai(x, z, y){ const g = new THREE.Group(); mBox(.34, .16, .34, M.woodDark, 0, .08, 0, g); const tr = mCyl(.03, .045, .3, M.woodDark, 0, .3, 0, g, 6); tr.rotation.z = .25; for (const [px, py, pz, r] of [[.07, .5, 0, .13], [-.08, .42, .05, .1], [.0, .58, -.04, .09]]){ const f = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), new THREE.MeshStandardMaterial({ color: 0x3d8a3a, roughness: .8 })); f.position.set(px, py, pz); g.add(f); } g.position.set(x, y, z); scene.add(g); }
@@ -2557,7 +2566,7 @@ function blockedAt(x, z, r){
     placeInGroup(g, 9.2, 2.6, -.5); addObst(9.2, 2.6, .8); shi = { piv, t: 0, st: 0 }; }
   // columpio
   { const g = new THREE.Group(); for (const sx of [-1, 1]){ const l1 = mCyl(.06, .07, 2.8, M.woodDark, sx * 1.3, 1.3, -.5, g, 8); l1.rotation.x = .22; const l2 = mCyl(.06, .07, 2.8, M.woodDark, sx * 1.3, 1.3, .5, g, 8); l2.rotation.x = -.22; } mBox(2.8, .1, .1, M.woodDark, 0, 2.62, 0, g);
-    const sw = new THREE.Group(); sw.position.set(0, 2.6, 0); g.add(sw); for (const sx of [-.35, .35]) mCyl(.012, .012, 1.8, M.straw, sx, -.9, 0, sw, 4, false); mBox(.8, .06, .3, M.woodMid, 0, -1.8, 0, sw); swayers.push({ g: sw, ph: 0, amp: .35, axis: 'x', slow: true }); placeInGroup(g, -9.5, 8.5, 0.2); addObst(-10.8, 8.5, .3); addObst(-8.2, 8.5, .3); }
+    const sw = new THREE.Group(); sw.position.set(0, 2.6, 0); g.add(sw); const seatO = new THREE.Object3D(); seatO.position.set(0, -1.8, 0); sw.add(seatO); for (const sx of [-.35, .35]) mCyl(.012, .012, 1.8, M.straw, sx, -.9, 0, sw, 4, false); mBox(.8, .06, .3, M.woodMid, 0, -1.8, 0, sw); const swE = { g: sw, ph: 0, amp: .35, axis: 'x', slow: true }; swayers.push(swE); critters.swing = { sw, swE, seat: seatO }; placeInGroup(g, -9.5, 8.5, 0.2); addObst(-10.8, 8.5, .3); addObst(-8.2, 8.5, .3); }
   window.__shi = shi; critters.shi = shi;
 
   // flores doradas para recoger
@@ -2574,9 +2583,9 @@ function collectFlowers(){
   for (const f of FLOWERS){ if (f.got) continue; if (Math.hypot(f.x - player.pos.x, f.z - player.pos.z) < 1.15){ f.got = true; f.g.visible = false; flowersGot++; $('fl').textContent = flowersGot; chime(flowersGot % 6 + 2); burstHearts(new THREE.Vector3(f.x, 1, f.z), 5); if (flowersGot === FLOWERS.length) say('¡Juntaste todas las flores doradas, ' + NOMBRE + '! Eres increíble.', 'Maki', 5000); } }
 }
 function updateExtras(dt){
-  updateHouses(dt); updateMore(dt);
+  updateHouses(dt); updateMore(dt); if (typeof updateActs === 'function') updateActs(dt);
   FLOWERS.forEach(f => { if (!f.got){ f.g.position.y = .75 + Math.sin(time * 2 + f.ph) * .1; f.g.rotation.y += dt * 1.4; } });
-  swayers.forEach(sw => { const a = Math.sin(time * (sw.slow ? .9 : 1.7) + sw.ph) * sw.amp * (sw.slow ? 1 : (.5 + .5 * Math.sin(time * .4 + sw.ph))); if (sw.axis === 'x') sw.g.rotation.x = a; else sw.g.rotation.z = a; });
+  swayers.forEach(sw => { if (sw.ride) return; const a = Math.sin(time * (sw.slow ? .9 : 1.7) + sw.ph) * sw.amp * (sw.slow ? 1 : (.5 + .5 * Math.sin(time * .4 + sw.ph))); if (sw.axis === 'x') sw.g.rotation.x = a; else sw.g.rotation.z = a; });
   const shi = critters.shi; if (shi){ shi.t += dt; const ph = shi.t % 5; const tilt = ph < 3.2 ? -.1 + ph / 3.2 * .12 : (ph < 3.5 ? -.0 + (ph - 3.2) / .3 * 1.0 : (ph < 3.9 ? 1.0 - (ph - 3.5) / .4 * 1.1 : -.1)); shi.piv.rotation.x = tilt; if (ph > 3.5 && !shi.st){ shi.st = 1; stepSoundLow(); } if (ph < 3.4) shi.st = 0; }
   critters.forEach(c => c.update(dt));
 }
@@ -2592,10 +2601,12 @@ function updateHouses(dt){
     const want = strict || (h.inside && loose);
     if (want !== h.inside){ h.inside = want; setGhost(h, want); if (want && !h.visited){ h.visited = true; say(h.welcome, 'Maki', 5200); } }
     h.onFloor = Math.abs(lx) < h.hw + .25 && lz > -h.hd && lz < h.hd + 1.5;
+    h.floorY = (Math.abs(lx) < h.hw + .25 && lz > -h.hd) ? (lz < h.hd + 1.4 ? FY : (lz < h.hd + 3.0 ? FY * (h.hd + 3.0 - lz) / 1.6 : 0)) : 0;
     if (want && h.pois) h.pois.forEach(p => { if (!p.seen && Math.hypot(lx - p.lx, lz - p.lz) < p.r){ p.seen = true; say(p.t, 'Maki', 5200); } });
-    h.nor.visible = !h.inside; h.nor.rotation.z = Math.sin(time * 1.3 + h.x) * .03 * (.5 + .5 * Math.sin(time * .5));
+    h.doorT += ((h.doorOpen ? 1 : 0) - h.doorT) * Math.min(1, dt * 5); h.leaves[0].position.x = -h.DW / 4 - h.doorT * (h.DW / 2 + .02); h.leaves[1].position.x = h.DW / 4 + h.doorT * (h.DW / 2 + .02);
+    h.nor.visible = !h.inside && h.doorT > .5; h.nor.rotation.z = Math.sin(time * 1.3 + h.x) * .03 * (.5 + .5 * Math.sin(time * .5));
     if (h.ig.visible) h.anim.forEach(a => { if (a.kind === 'paw') a.pivot.rotation.z = Math.sin(time * 3) * .28; else a.pivot.rotation.z = Math.sin(time * 1.1 + h.x) * .04; });
-    h.glow.forEach(g => { g.material.opacity = .75 + Math.sin(time * 9 + h.z) * .12 + Math.sin(time * 23) * .06; });
+    h.glow.forEach(g => { g.material.opacity = Math.min(1, .75 + Math.sin(time * 9 + h.z) * .12 + Math.sin(time * 23) * .06 + (g.userData.flare || 0) * .4); g.scale.setScalar(1.5 + (g.userData.flare || 0) * 1.2); });
   });
 }
 function stepSoundLow(){
@@ -2674,6 +2685,96 @@ function bellSound(){
   if (!actx || muted || !master) return; const t = actx.currentTime; [[110, .16], [220, .08], [331, .05]].forEach(([fq, v]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = fq; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + 4); o.connect(g); g.connect(master); o.start(t); o.stop(t + 4.1); });
 }
 
+/* ====== Acciones: puertas, columpio, balancín, bancos, campana, rezo, etc. ====== */
+function tn(f0, f1, dur, type, vol){ if (!actx || muted || !master) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 20), t + dur); g.gain.setValueAtTime(vol || .1, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05); }
+function noiseBurst(dur, vol, hp){ if (!actx || muted || !master) return; const n = (actx.sampleRate * dur) | 0, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); const s = actx.createBufferSource(); s.buffer = b; const f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 1500; const g = actx.createGain(); g.gain.value = vol || .2; s.connect(f); f.connect(g); g.connect(master); s.start(); }
+const RIPPLES = [];
+function ripple(x, z, n){ for (let i = 0; i < (n || 3); i++){ const m = new THREE.Mesh(new THREE.RingGeometry(.08, .12, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, .05, z); m.userData = { t: -i * .35 }; m.visible = false; scene.add(m); RIPPLES.push(m); } }
+function vec3At(x, y, z){ return new THREE.Vector3(x, y, z); }
+function sitOn(o){ seat = o; moveTarget = null; player.vx = player.vz = 0; chime(3); }
+function endSeat(){ if (!seat) return; const s = seat; seat = null; player.seatY = 0; if (s.exit) player.pos.set(s.exit[0], 0, s.exit[1]); if (s.done) s.done(); }
+const FORTUNES = [
+  ['大吉 Daikichi · Gran suerte', 'Todo lo que sembraste con cariño va a florecer este año, como el cerezo.'],
+  ['大吉 Daikichi · Gran suerte', 'Alguien piensa en ti con una sonrisa ahora mismo. Y no es casualidad.'],
+  ['中吉 Chūkichi · Buena suerte', 'Un día de pasta, anime y risas se acerca. Guárdate el apetito.'],
+  ['吉 Kichi · Suerte', 'Tus ideas más locas tienen permiso para hacerse realidad. Atrévete.'],
+  ['小吉 Shōkichi · Suerte pequeña', 'Las cosas pequeñas serán las más lindas esta semana. Míralas bien.'],
+  ['末吉 Suekichi · Suerte que llega', 'Lo mejor viene después. Paciencia, que ya florece.']
+];
+let fortuneN = 0, lampOn = true;
+// --- puertas: se abren y cierran ---
+HOUSES.forEach(h => {
+  const wide = h.hw * 0, [dx, dz] = worldPt(h.x, h.z, h.ry, 0, h.hd + .25);
+  addAct({ x: dx, z: dz, r: 2.1, label: () => h.doorOpen ? '🚪 Cerrar puerta' : '🚪 Abrir puerta', run(){ h.doorOpen = !h.doorOpen; h.doorBox.off = h.doorOpen; noiseBurst(.4, .14, 500); tn(190, 110, .25, 'triangle', .07); if (h.doorOpen) say(h.kind === 'a' ? '¡Se abre la puerta corrediza! Pasa, pasa. Recuerda quitarte los zapatos.' : 'Shhh, huele a té y a pescadito. Adelante.', 'Maki', 3800); } });
+  const lp = h.kind === 'a' ? [h.hw - .5, .9] : [h.hw - .45, -1.7], [lx, lz] = worldPt(h.x, h.z, h.ry, lp[0], lp[1]);
+  addAct({ x: lx, z: lz, r: 1.7, when: () => h.inside, label: () => lampOn ? '💡 Apagar lámparas' : '💡 Encender lámparas', run(){ lampOn = !lampOn; mPaper.emissiveIntensity = lampOn ? 1.1 : .06; HOUSES.forEach(q => q.ig.traverse(o => { if (o.userData && o.userData.lamp) o.visible = lampOn; })); tn(900, 700, .08, 'square', .04); } });
+  if (h.kind === 'a'){ const [kx, kz] = worldPt(h.x, h.z, h.ry, -.3, .5); addAct({ x: kx, z: kz, r: 1.9, when: () => h.inside, label: '🍵 Servir el té', run(){ const [px, pz] = worldPt(h.x, h.z, h.ry, -.45, -.1); burstHearts(vec3At(px, FY + 1, pz), 6); tn(520, 300, .5, 'sine', .05); say('Mmm, té verde caliente con mandarinas. Bajo el kotatsu se está de lujo.', 'Maki', 4200); } }); }
+  else { const [ix, iz] = worldPt(h.x, h.z, h.ry, .4, -.1); addAct({ x: ix, z: iz, r: 2.0, when: () => h.inside, label: '🔥 Avivar el fuego', run(){ h.glow.forEach(g => { g.userData.flare = 1.2; }); noiseBurst(.5, .1, 300); say('¡Crac! El irori chisporrotea y los pescaditos se doran.', 'Maki', 3800); } }); }
+});
+// --- columpio ---
+{ const S = critters.swing; if (S){ const [sx, sz] = worldPt(-9.5, 8.5, .2, 0, 1.3), v = new THREE.Vector3(); let amp = .3, told = false;
+  addAct({ x: sx, z: sz, r: 1.9, label: '🌸 Columpiarse', run(){ amp = .3; told = false; S.swE.ride = true; sitOn({ label: '⬇ Bajarse', update(dt){ amp = Math.min(.85, amp + dt * .16); S.sw.rotation.x = Math.sin(time * 2.1) * amp; S.sw.updateMatrixWorld(true); S.seat.getWorldPosition(v); player.pos.set(v.x, 0, v.z); player.seatY = v.y - .62; player.heading = .2; if (amp > .78 && !told){ told = true; say('¡Wiiii! ¡Estás volando muy alto!', 'Maki', 3000); burstHearts(vec3At(v.x, v.y + 1, v.z), 6); } }, exit: worldPt(-9.5, 8.5, .2, 0, 2.5), done(){ S.swE.ride = false; } }); } }); } }
+// --- balancín ---
+{ const g = new THREE.Group(), plank = new THREE.Group(); plank.position.set(0, .62, 0); g.add(plank); mBox(3.4, .1, .42, M.woodMid, 0, 0, 0, plank); mBox(.3, .12, .5, M.red, 1.55, .02, 0, plank); mBox(.3, .12, .5, M.red, -1.55, .02, 0, plank); for (const e of [-1, 1]){ mBox(.07, .3, .3, M.woodDark, e * 1.3, .2, 0, plank, false); }
+  for (const s of [-1, 1]){ const l = mCyl(.05, .06, .9, M.woodDark, 0, .3, s * .2, g, 8); l.rotation.x = s * .25; } mCyl(.04, .04, .6, mIron, 0, .62, 0, g, 8).rotation.x = Math.PI / 2;
+  const toy = new THREE.Group(); toy.position.set(-1.35, .12, 0); plank.add(toy); ball(toy, new THREE.MeshStandardMaterial({ color: 0xf7f1e6, roughness: .9 }), 0, .17, 0, .15, .17, .15); ball(toy, new THREE.MeshStandardMaterial({ color: 0xf7f1e6, roughness: .9 }), 0, .38, .02, .11); for (const s of [-1, 1]){ const ea = ball(toy, new THREE.MeshStandardMaterial({ color: 0xf7f1e6 }), s * .05, .55, 0, .03, .1, .02); ea.rotation.z = s * .1; ball(toy, new THREE.MeshBasicMaterial({ color: 0x1a0f0c }), s * .04, .4, .1, .012); } ball(toy, new THREE.MeshStandardMaterial({ color: 0xff9fb4 }), 0, .37, .115, .014, .01, .01);
+  const endO = new THREE.Object3D(); endO.position.set(1.3, .1, 0); plank.add(endO); const SX = -5.5, SZ = 10.2, RY = .35; placeInGroup(g, SX, SZ, RY); addBox(SX, SZ, .3, .35, RY); { const [bx, bz] = worldPt(SX, SZ, RY, 1.55, 0), [cx, cz] = worldPt(SX, SZ, RY, -1.55, 0); addObst(bx, bz, .25); addObst(cx, cz, .25); }
+  const v = new THREE.Vector3(); critters.seesaw = { plank };
+  const [ax, az] = worldPt(SX, SZ, RY, 1.2, 1.3);
+  addAct({ x: ax, z: az, r: 1.9, label: '🛝 Subirse al balancín', run(){ sitOn({ label: '⬇ Bajarse', update(dt){ plank.rotation.z = Math.sin(time * 1.9) * .3; plank.updateMatrixWorld(true); endO.getWorldPosition(v); player.pos.set(v.x, 0, v.z); player.seatY = v.y - .62; player.heading = RY - Math.PI / 2; }, exit: worldPt(SX, SZ, RY, 1.2, 1.7), done(){} }); } }); }
+// --- campana ---
+addAct({ x: BELL.x, z: BELL.z, r: 3.3, label: '🔔 Tocar la campana', run(){ BELL.t -= BELL.t % 16; BELL.rung = false; say('¡Dooong! Dicen que su sonido limpia las preocupaciones del año.', 'Maki', 4200); } });
+// --- rezo en el santuario ---
+{ const [px, pz] = worldPt(SHR.x, SHR.z, SHR.ry, 0, 4.2), [qx, qz] = worldPt(SHR.x, SHR.z, SHR.ry, 0, 2.2);
+  addAct({ x: px, z: pz, r: 2.2, label: '🙏 Rezar y sacar fortuna', run(){ tn(1400, 900, .12, 'triangle', .07); setTimeout(() => tn(1800, 1200, .1, 'triangle', .06), 130); setTimeout(() => { noiseBurst(.07, .25, 800); }, 800); setTimeout(() => { noiseBurst(.07, .25, 800); burstHearts(vec3At(qx, 1.5, qz), 8); }, 1000);
+    const f = FORTUNES[fortuneN++ % FORTUNES.length]; setTimeout(() => { chime(5); say('Moneda, dos palmadas y un deseo… Tu fortuna: ' + f[0] + '. ' + f[1], 'Maki', 8000); }, 1500); } }); }
+// --- ema del santuario ---
+{ const [ex, ez] = worldPt(SHR.x, SHR.z, SHR.ry, -6.4, 2.6), wishes = ['Más días de pasta y anime con quienes quiero.', 'Que este año me sorprenda con cosas lindas.', 'Salud, risas y muchos cerezos en flor.', 'Que todos mis sueños se hagan realidad.'];
+  let wn = 0; addAct({ x: ex, z: ez, r: 2.0, label: '🎋 Escribir un deseo', run(){ chime(wn + 2); burstHearts(vec3At(ex, 1.6, ez), 6); say('Escribiste en tu tablilla ema: “' + wishes[wn++ % wishes.length] + '”', 'Maki', 5500); } }); }
+// --- máquina expendedora ---
+{ const [vx, vz] = worldPt(-14.6, 3.6, Math.PI / 2 + .1, 0, 1.1); addAct({ x: vx, z: vz, r: 1.7, label: '🥤 Comprar una bebida', run(){ tn(300, 200, .08, 'square', .05); setTimeout(() => { noiseBurst(.18, .2, 400); tn(160, 90, .2, 'triangle', .08); }, 350); setTimeout(() => say('¡Clonc! Té verde frío, ¡y sale bien helado! Las máquinas de Japón venden de todo.', 'Maki', 4200), 500); } }); }
+// --- pozo ---
+addAct({ x: -10.5, z: 7.6, r: 2.2, label: '🪣 Sacar agua del pozo', run(){ noiseBurst(.45, .18, 900); tn(700, 300, .4, 'sine', .04); say('El agua del pozo está fresquita y cristalina.', 'Maki', 3500); } });
+// --- koi ---
+addAct({ x: 4.7, z: -1.6, r: 3.3, label: '🐟 Dar de comer a los koi', run(){ ripple(4.7 + rr(-.6, .6), -1.6 + rr(-.6, .6), 4); noiseBurst(.2, .12, 1200); tn(900, 500, .15, 'sine', .04); say('¡Los koi salen a comer! Dicen que traen prosperidad.', 'Maki', 3500); } });
+// --- gato ---
+addAct({ get x(){ return critters.cat ? critters.cat.x : 0; }, get z(){ return critters.cat ? critters.cat.z : 0; }, r: 1.6, label: '🐱 Acariciar al gatito', run(){ const c = critters.cat; burstHearts(vec3At(c.x, .9, c.z), 8); tn(500, 800, .18, 'sine', .05); setTimeout(() => tn(800, 450, .25, 'sine', .05), 200); say('Prrr… ¡miau! Le encanta que lo acaricies.', 'Maki', 3200); } });
+/* ====== Más cosas para usar dentro y fuera de las casas ====== */
+(function(){
+  const hA = HOUSES[0], hB = HOUSES[1], W2 = (h, lx, lz) => worldPt(h.x, h.z, h.ry, lx, lz);
+  function floorSeat(h, lx, lz, tx, tz, label, drop, msg){
+    const [wx, wz] = W2(h, lx, lz), [qx, qz] = W2(h, tx, tz), hd = Math.atan2(qx - wx, qz - wz), [ex, ez] = W2(h, lx * .55, lz * .55 + .5);
+    addAct({ x: wx, z: wz, r: 1.1, when: () => h.inside, label, run(){ if (msg) say(msg, 'Maki', 4200); sitOn({ label: '⬆ Levantarse', update(){ player.pos.set(wx, 0, wz); player.heading = hd; player.seatY = drop; }, exit: [ex, ez] }); } });
+  }
+  floorSeat(hA, -1.45, -.2, -.3, -.2, '🧘 Sentarse en el zabutón', -.16); floorSeat(hA, .85, -.2, -.3, -.2, '🧘 Sentarse en el zabutón', -.16); floorSeat(hA, -.3, -1.35, -.3, -.2, '🧘 Sentarse en el zabutón', -.16, 'Desde aquí se ve el tokonoma de frente. ¡El mejor asiento!'); floorSeat(hA, -.3, .95, -.3, -.2, '🧘 Sentarse en el zabutón', -.16);
+  floorSeat(hB, -.7, -1.1, .4, -1.1, '🧘 Sentarse junto al fuego', -.16); floorSeat(hB, 1.5, -1.1, .4, -1.1, '🧘 Sentarse junto al fuego', -.16); floorSeat(hB, .4, -2.15, .4, -1.1, '🧘 Sentarse junto al fuego', -.16, 'Qué calentito se está junto al irori.');
+  { const [fx, fz] = W2(hB, hB.hw - .8, -.6), [ex, ez] = W2(hB, hB.hw - 1.9, -.1); addAct({ x: fx, z: fz, r: 1.5, when: () => hB.inside, label: '🛏 Descansar en el futón', run(){ say('Zzz… ¡qué suavecito! Un ratito de siesta y seguimos.', 'Maki', 4200); sitOn({ label: '⬆ Levantarse', update(){ player.pos.set(fx, 0, fz + .1); player.heading = hB.ry + Math.PI / 2 + .0; player.seatY = -.05; }, exit: [ex, ez] }); } }); }
+  { const [kx, kz] = W2(hA, -hA.hw + 1.4, -1.9); let n = 0; const notes = [0, 2, 4, 2, 5, 4, 2, 0]; addAct({ x: kx, z: kz, r: 1.6, when: () => hA.inside, label: '🎶 Tocar el koto', run(){ notes.forEach((q, i) => setTimeout(() => chime(q + (n % 2) * 1), i * 220)); n++; burstHearts(vec3At(kx, FY + 1, kz), 4); say('Las cuerdas del koto suenan suaves, como lluvia de pétalos.', 'Maki', 3600); } }); }
+  { const [mx, mz] = W2(hA, hA.hw - 1.6, -hA.hd + 1.2); addAct({ x: mx, z: mz, r: 1.5, when: () => hA.inside, label: '🐱 Pedir suerte al maneki-neko', run(){ chime(4); setTimeout(() => chime(6), 160); burstHearts(vec3At(mx, FY + 1.7, mz - .4), 6); say('El gato de la suerte te saluda con la patita: ¡se te viene un buen año!', 'Maki', 4200); } }); }
+  { const [tx, tz] = W2(hA, -hA.hw + 1.1, 1.1); addAct({ x: tx, z: tz, r: 1.5, when: () => hA.inside, label: '🗄 Abrir un cajón del tansu', run(){ noiseBurst(.25, .12, 300); chime(3); burstHearts(vec3At(tx, FY + 1, tz), 6); say('Dentro hay un amuletito omamori… ¡con tu nombre bordado, ' + NOMBRE + '!', 'Maki', 4600); } }); }
+  { const [dx, dz] = W2(hA, .35 + .65, -hA.hd + 1.3); let done = false; addAct({ x: dx, z: dz, r: 1.5, when: () => hA.inside, label: () => done ? '👁 El daruma ya tiene los dos ojos' : '👁 Pintar el ojo del daruma', run(){ if (done){ say('El daruma te guiña el ojo.', 'Maki', 2500); return; } done = true; chime(5); setTimeout(() => chime(7), 200); burstHearts(vec3At(dx, FY + 1, dz - .5), 8); say('Se pinta un ojo al pedir un deseo, y el otro cuando se cumple. ¡Pide uno!', 'Maki', 5200); } }); }
+  { const [bx, bz] = W2(hB, -2.1, -hB.hd + 1.35); addAct({ x: bx, z: bz, r: 1.5, when: () => hB.inside, label: '🕯 Ofrecer incienso', run(){ tn(880, 860, 3.5, 'sine', .08); tn(1760, 1700, 2.5, 'sine', .03); burstHearts(vec3At(bx, FY + 1.2, bz - .3), 4); say('Un “ring” suave de la campanita rin y el humo del incienso. Paz.', 'Maki', 4200); } }); }
+  { const [rx, rz] = W2(hB, hB.hw - .7, hB.hd - 1.6); addAct({ x: rx, z: rz, r: 1.6, when: () => hB.inside, label: '🍶 Probar el amazake', run(){ noiseBurst(.3, .1, 700); chime(2); say('¡Amazake dulcecito y calentito! Sin alcohol, ideal para el frío.', 'Maki', 4200); } }); }
+  { const [rx, rz] = W2(hB, -1.7, hB.hd - 1.4); addAct({ x: rx, z: rz, r: 1.5, when: () => hB.inside, label: '🍚 Cocinar arroz', run(){ noiseBurst(.6, .09, 800); tn(300, 200, .5, 'sine', .04); burstHearts(vec3At(rx, FY + 1.1, rz), 5); say('El arroz hierve en la olla de hierro. ¡Huele delicioso!', 'Maki', 4000); } }); }
+  addAct({ x: -10.1, z: 10.4, r: 1.8, label: '🧑‍🌾 Saludar al espantapájaros', run(){ chime(2); burstHearts(vec3At(-10.1, 1.6, 10.4), 5); say('El espantapájaros te saluda con su sombrero de paja. ¡Hola, vecina!', 'Maki', 3800); } });
+})();
+/* actualización del botón */
+let actNow = null; const actBtn = $('act');
+function updateActs(dt){
+  RIPPLES.forEach(m => { m.userData.t += dt; const u = m.userData.t / 1.6; if (u < 0){ m.visible = false; return; } if (u > 1){ m.userData.t = 99; m.visible = false; return; } m.visible = true; m.scale.setScalar(1 + u * 9); m.material.opacity = .8 * (1 - u); });
+  for (let i = RIPPLES.length - 1; i >= 0; i--) if (RIPPLES[i].userData.t > 50){ scene.remove(RIPPLES[i]); RIPPLES[i].geometry.dispose(); RIPPLES.splice(i, 1); }
+  HOUSES.forEach(h => h.glow.forEach(g => { if (g.userData.flare > 0) g.userData.flare = Math.max(0, g.userData.flare - dt); }));
+  let best = null, bd = 1e9;
+  if (state === 'hunt' && $('game').hidden && challenge < 0){
+    if (seat) best = { label: seat.label, run: endSeat };
+    else INTERACTS.forEach(o => { if (o.when && !o.when()) return; const d = Math.hypot(o.x - player.pos.x, o.z - player.pos.z); if (d < o.r && d / o.r < bd){ bd = d / o.r; best = o; } });
+  }
+  actNow = best; const on = !!best; actBtn.classList.toggle('on', on); if (on){ const t = typeof best.label === 'function' ? best.label() : best.label; if (actBtn.textContent !== t) actBtn.textContent = t; }
+}
+function doAct(){ if (actNow){ actNow.run(); } }
+actBtn.addEventListener('click', doAct);
+addEventListener('keydown', e => { if (state === 'hunt' && (e.code === 'KeyF' || e.code === 'Space' || e.code === 'Enter') && actNow && $('game').hidden){ e.preventDefault(); doAct(); } });
+
 /* gatito que te sigue, conejos, patitos y faroles flotantes */
 function animalPart(g, geo, mat, x, y, z, sx, sy, sz){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz); m.castShadow = true; g.add(m); return m; }
 const sph = new THREE.SphereGeometry(1, 16, 12);
@@ -2694,7 +2795,7 @@ function makeCat(){
 }
 (function(){
   const cat = makeCat(); cat.g.position.set(1.8, 0, 6); scene.add(cat.g);
-  const st = { x: 1.8, z: 6, h: 0, mv: 0, ph: 0, sit: 0 };
+  const st = { x: 1.8, z: 6, h: 0, mv: 0, ph: 0, sit: 0 }; critters.cat = st;
   critters.push({ update(dt){
     const tx = player.pos.x - Math.sin(player.heading) * 1.4 + Math.cos(player.heading) * .9, tz = player.pos.z - Math.cos(player.heading) * 1.4 - Math.sin(player.heading) * .9;
     const dx = tx - st.x, dz = tz - st.z, d = Math.hypot(dx, dz);
@@ -2702,7 +2803,7 @@ function makeCat(){
     if (Math.hypot(st.x - player.pos.x, st.z - player.pos.z) > 14){ st.x = player.pos.x - 2; st.z = player.pos.z - 2; }
     if (st.z > RIVER_Z - 2.3 && st.z < RIVER_Z + 2.3 && Math.abs(st.x - BRIDGE_X) > .7){ st.z = st.z < RIVER_Z ? RIVER_Z - 2.3 : RIVER_Z + 2.3; }
     for (const o of OBST){ const ox = st.x - o.x, oz = st.z - o.z, od = Math.hypot(ox, oz), m = o.r + .2; if (od < m && od > 1e-4){ st.x = o.x + ox / od * m; st.z = o.z + oz / od * m; } }
-    for (const b of BOXES){ const c = Math.cos(b.ry), sn = Math.sin(b.ry), ddx = st.x - b.x, ddz = st.z - b.z, lx = ddx * c - ddz * sn, lz = ddx * sn + ddz * c; if (Math.abs(lx) < b.hw + .2 && Math.abs(lz) < b.hd + .2){ const px = b.hw + .2 - Math.abs(lx), pz = b.hd + .2 - Math.abs(lz); let nlx = lx, nlz = lz; if (px < pz) nlx = Math.sign(lx) * (b.hw + .2); else nlz = Math.sign(lz) * (b.hd + .2); st.x = b.x + nlx * c + nlz * sn; st.z = b.z - nlx * sn + nlz * c; } }
+    for (const b of BOXES){ if (b.off) continue; const c = Math.cos(b.ry), sn = Math.sin(b.ry), ddx = st.x - b.x, ddz = st.z - b.z, lx = ddx * c - ddz * sn, lz = ddx * sn + ddz * c; if (Math.abs(lx) < b.hw + .2 && Math.abs(lz) < b.hd + .2){ const px = b.hw + .2 - Math.abs(lx), pz = b.hd + .2 - Math.abs(lz); let nlx = lx, nlz = lz; if (px < pz) nlx = Math.sign(lx) * (b.hw + .2); else nlz = Math.sign(lz) * (b.hd + .2); st.x = b.x + nlx * c + nlz * sn; st.z = b.z - nlx * sn + nlz * c; } }
     st.ph += dt * (4 + spd * 2.2); const w = clamp(spd / 3, 0, 1.2);
     cat.legs.forEach((l, i) => { l.rotation.x = Math.sin(st.ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * .7 * w; });
     cat.body.position.y = Math.abs(Math.sin(st.ph)) * .03 * w; cat.tail.rotation.x = -.25 + Math.sin(time * 2.2) * .25; cat.tail.rotation.z = Math.sin(time * 1.7) * .3;
